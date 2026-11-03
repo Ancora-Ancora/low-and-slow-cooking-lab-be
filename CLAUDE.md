@@ -8,6 +8,7 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 
 - `src/low_and_slow_be/main.py`: `create_app()` and the module-level `app`.
 - `src/low_and_slow_be/api.py`: `api_router` (prefix `/api`). All routes go under it; nothing is served outside `/api` (docs and OpenAPI included). No CORS.
+- `src/low_and_slow_be/health.py`: `GET /api/health` liveness endpoint and its `HealthResponse` model.
 - `tests/`: pytest tests.
 
 ## Commands
