@@ -1,0 +1,103 @@
+from collections.abc import Mapping
+from http import HTTPStatus
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+PROBLEM_JSON = "application/problem+json"
+
+
+class ValidationErrorItem(BaseModel):
+    loc: list[str | int]
+    msg: str
+    type: str
+
+
+class ProblemDetails(BaseModel):
+    type: str = "about:blank"
+    title: str
+    status: int
+    detail: str | None = None
+    errors: list[ValidationErrorItem] | None = None
+
+
+class DomainError(Exception):
+    status_code: int
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class NotFound(DomainError):
+    status_code = 404
+
+
+class Conflict(DomainError):
+    status_code = 409
+
+
+def problem_response(
+    status: int,
+    detail: str | None = None,
+    errors: list[ValidationErrorItem] | None = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    problem = ProblemDetails(
+        title=HTTPStatus(status).phrase, status=status, detail=detail, errors=errors
+    )
+    return JSONResponse(
+        problem.model_dump(mode="json", exclude_none=True),
+        status_code=status,
+        headers=dict(headers) if headers else None,
+        media_type=PROBLEM_JSON,
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(DomainError)
+    async def handle_domain_error(request: Request, exc: DomainError):
+        return problem_response(exc.status_code, detail=exc.detail)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_exception(request: Request, exc: StarletteHTTPException):
+        return problem_response(exc.status_code, detail=exc.detail, headers=exc.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError):
+        errors = [
+            ValidationErrorItem(loc=list(e["loc"]), msg=e["msg"], type=e["type"])
+            for e in exc.errors()
+        ]
+        return problem_response(422, errors=errors)
+
+    _problem_json_only_in_openapi(app)
+
+
+def _problem_json_only_in_openapi(app: FastAPI) -> None:
+    """Drop the `application/json` entry FastAPI adds next to `model=` responses."""
+    generate = app.openapi
+
+    def openapi() -> dict:
+        if app.openapi_schema is None:
+            schema = generate()
+            for path_item in schema.get("paths", {}).values():
+                for operation in path_item.values():
+                    for code in ("422", "default"):
+                        content = operation.get("responses", {}).get(code, {}).get("content")
+                        if content and PROBLEM_JSON in content:
+                            content.pop("application/json", None)
+        return app.openapi_schema
+
+    app.openapi = openapi
+
+
+_PROBLEM_CONTENT = {PROBLEM_JSON: {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}
+
+ERROR_RESPONSES: dict[int | str, dict] = {
+    422: {"model": ProblemDetails, "description": "Validation error", "content": _PROBLEM_CONTENT},
+    "default": {"model": ProblemDetails, "description": "Error", "content": _PROBLEM_CONTENT},
+}

@@ -10,6 +10,9 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from low_and_slow_be.core.config import Settings
+from low_and_slow_be.core.errors import problem_response
+
+logger = logging.getLogger(__name__)
 
 REQUEST_ID_HEADER = "X-Request-ID"
 _VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
@@ -81,13 +84,24 @@ class RequestIdMiddleware:
         request_id = self._request_id_from(scope)
         token = request_id_var.set(request_id)
 
+        response_started = False
+
         async def send_with_request_id(message: Message) -> None:
+            nonlocal response_started
             if message["type"] == "http.response.start":
+                response_started = True
+                message.setdefault("headers", [])
                 MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
             await send(message)
 
         try:
-            await self.app(scope, receive, send_with_request_id)
+            try:
+                await self.app(scope, receive, send_with_request_id)
+            except Exception:
+                logger.exception("Unhandled exception while serving the request")
+                if response_started:
+                    raise
+                await problem_response(500)(scope, receive, send_with_request_id)
         finally:
             request_id_var.reset(token)
 
