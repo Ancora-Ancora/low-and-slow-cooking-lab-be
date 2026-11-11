@@ -10,7 +10,9 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 - `src/low_and_slow_be/api.py`: `api_router` (prefix `/api`). All routes go under it; nothing is served outside `/api` (docs and OpenAPI included). No CORS.
 - `src/low_and_slow_be/<feature>/`: one package per feature. `router.py` (HTTP only: path, status, dependencies), `schemas.py` (Pydantic models), `service.py` (application logic, raises domain exceptions), `models.py` (SQLAlchemy ORM models), `repository.py` (optional, only when queries get non-trivial).
 - `src/low_and_slow_be/health/`: `GET /api/health` liveness endpoint (`router.py`) and its `HealthResponse` model (`schemas.py`).
-- `src/low_and_slow_be/core/`: shared plumbing (config, db, errors, logging). Filled in by later tasks.
+- `src/low_and_slow_be/core/`: shared plumbing (config, db, errors, logging, models `Base`).
+- `src/low_and_slow_be/models.py`: model registry for Alembic. A new feature's `models` module must be imported here, or autogenerate and the drift test will not see its tables.
+- `migrations/`: Alembic environment and `versions/`; `alembic.ini` at the be root.
 - Dependency rules: `router` → `service` → `models` (and `repository` when present). Nothing depends upward; services never import FastAPI.
 - `tests/`: pytest tests.
 
@@ -19,7 +21,10 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 ```bash
 uv sync                                                        # install dependencies
 uv run uvicorn low_and_slow_be.main:app --reload --port 8000   # dev server
-uv run pytest                                                  # tests
+docker compose up -d                                           # PostgreSQL (run in the orchestrator repo)
+uv run alembic upgrade head                                    # apply migrations to the dev database
+uv run alembic revision --autogenerate -m "..."                # new migration (review it, then commit)
+uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
 uv run ruff format                                             # format (--check to verify only)
 ```
