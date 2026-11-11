@@ -1,13 +1,8 @@
-from typing import Literal
-
 from fastapi import APIRouter
-from pydantic import BaseModel
+
+from low_and_slow_be.health.schemas import HealthResponse
 
 router = APIRouter()
-
-
-class HealthResponse(BaseModel):
-    status: Literal["ok"]
 
 
 @router.get("/health", response_model=HealthResponse)
