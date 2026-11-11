@@ -2,21 +2,40 @@
 
 Backend of the Low & Slow Cooking Lab. Python 3.13 + FastAPI, managed with uv; tested with pytest, linted and formatted with ruff.
 
-Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Python + FastAPI for the backend" and ADR-0003 "Backend serves everything under /api; frontend calls it same-origin".
+Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Python + FastAPI for the backend", ADR-0003 "Backend serves everything under /api; frontend calls it same-origin", ADR-0004 (database session handling) and ADR-0005.
 
 ## Layout
 
 - `src/low_and_slow_be/main.py`: `create_app()` and the module-level `app`.
 - `src/low_and_slow_be/api.py`: `api_router` (prefix `/api`). All routes go under it; nothing is served outside `/api` (docs and OpenAPI included). No CORS.
-- `src/low_and_slow_be/health.py`: `GET /api/health` liveness endpoint and its `HealthResponse` model.
+- `src/low_and_slow_be/<feature>/`: one package per feature. `router.py` (HTTP only: path, status, dependencies), `schemas.py` (Pydantic models), `service.py` (application logic, raises domain exceptions), `models.py` (SQLAlchemy ORM models), `repository.py` (optional, only when queries get non-trivial).
+- `src/low_and_slow_be/health/`: `GET /api/health` liveness endpoint (`router.py`) and its `HealthResponse` model (`schemas.py`).
+- `src/low_and_slow_be/core/`: shared plumbing (config, db, errors, logging, models `Base`).
+- `src/low_and_slow_be/models.py`: model registry for Alembic. A new feature's `models` module must be imported here, or autogenerate and the drift test will not see its tables.
+- `migrations/`: Alembic environment and `versions/`; `alembic.ini` at the be root.
+- Dependency rules: `router` → `service` → `models` (and `repository` when present). Nothing depends upward; services never import FastAPI.
 - `tests/`: pytest tests.
+
+## Configuration
+
+Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST_DATABASE_URL` must differ. `LOG_LEVEL` sets the root logging level (default `INFO`); `LOG_FORMAT` is `text` (humans) or `json` (log collectors).
+
+## Patterns
+
+- Services raise the domain errors `NotFound` / `Conflict` from `core/errors.py`; they never raise `HTTPException`, and never one with a 5xx status. `problem_response` forces any 5xx to a bare 500 anyway.
+- Endpoints that touch the database are plain `def` (not `async def`) and take the session as `session: SessionDep` (from `core/db.py`, ADR-0004). `SessionDep` commits before the response is sent, so a failed commit becomes a 500; do not use a bare `Depends(get_session)`.
+- DB tests request the `db_session` or `client` fixtures (`tests/conftest.py`) and need PostgreSQL up. Tests that do not need the database must not request them.
 
 ## Commands
 
 ```bash
 uv sync                                                        # install dependencies
 uv run uvicorn low_and_slow_be.main:app --reload --port 8000   # dev server
-uv run pytest                                                  # tests
+docker compose up -d                                           # PostgreSQL (run in the orchestrator repo)
+uv run alembic upgrade head                                    # apply migrations to the dev database
+uv run alembic revision --autogenerate -m "..."                # new migration (review it, then commit)
+uv run python -m low_and_slow_be.export_openapi                # re-export openapi.json (after any API change)
+uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
 uv run ruff format                                             # format (--check to verify only)
 ```
@@ -24,4 +43,5 @@ uv run ruff format                                             # format (--check
 ## Rules
 
 - Never return `502`, `503` or `504` from the be: those statuses are reserved for the proxy in front of it (FE↔BE contract).
+- Any API change re-exports `openapi.json` (`uv run python -m low_and_slow_be.export_openapi`) in the same commit; `tests/test_openapi_snapshot.py` fails until you do.
 - Everything written to the repo (code, comments, commits) is in English.
