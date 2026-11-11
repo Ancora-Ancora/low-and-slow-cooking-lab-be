@@ -24,6 +24,7 @@ uv run uvicorn low_and_slow_be.main:app --reload --port 8000   # dev server
 docker compose up -d                                           # PostgreSQL (run in the orchestrator repo)
 uv run alembic upgrade head                                    # apply migrations to the dev database
 uv run alembic revision --autogenerate -m "..."                # new migration (review it, then commit)
+uv run python -m low_and_slow_be.export_openapi                # re-export openapi.json (after any API change)
 uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
 uv run ruff format                                             # format (--check to verify only)
@@ -32,4 +33,5 @@ uv run ruff format                                             # format (--check
 ## Rules
 
 - Never return `502`, `503` or `504` from the be: those statuses are reserved for the proxy in front of it (FE↔BE contract).
+- Any API change re-exports `openapi.json` (`uv run python -m low_and_slow_be.export_openapi`) in the same commit; `tests/test_openapi_snapshot.py` fails until you do.
 - Everything written to the repo (code, comments, commits) is in English.
