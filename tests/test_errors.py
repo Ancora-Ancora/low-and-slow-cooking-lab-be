@@ -2,7 +2,7 @@ import logging
 
 import anyio
 import pytest
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
@@ -36,6 +36,16 @@ def build_test_router() -> APIRouter:
     @router.get("/boom")
     def boom():
         raise RuntimeError("secret internals")
+
+    @router.get("/http/{status}")
+    def http_status(status: int):
+        details = {
+            503: "db down",
+            500: "secret internals",
+            599: "odd status",
+            400: {"a": 1},
+        }
+        raise HTTPException(status, details[status])
 
     @router.get("/stream-boom")
     def stream_boom():
@@ -192,3 +202,23 @@ def test_failure_after_response_start_is_reraised(app, logged):
     records = [r for r in logged.records if r.levelno == logging.ERROR and r.exc_info]
     assert records
     assert records[0].request_id == "stream-1"
+
+
+@pytest.mark.parametrize(
+    "status, leaked", [(503, "db down"), (500, "secret internals"), (599, "odd")]
+)
+def test_http_exception_5xx_becomes_a_bare_500(client, status, leaked):
+    response = client.get(f"/api/_test/http/{status}")
+    assert response.status_code == 500
+    assert response.headers["content-type"] == PROBLEM_JSON
+    body = response.json()
+    assert body["status"] == 500
+    assert body["title"] == "Internal Server Error"
+    assert "detail" not in body
+    assert leaked not in response.text
+
+
+def test_http_exception_non_string_detail_is_coerced(client):
+    response = client.get("/api/_test/http/400")
+    assert response.status_code == 400
+    assert isinstance(response.json()["detail"], str)

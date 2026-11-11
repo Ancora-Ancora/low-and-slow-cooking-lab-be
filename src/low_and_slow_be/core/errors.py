@@ -46,8 +46,17 @@ def problem_response(
     errors: list[ValidationErrorItem] | None = None,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
+    # Contract: the be never answers 5xx other than 500 (the proxy owns 502/503/504), and a
+    # 500 reveals no internals. Unknown statuses are not representable, so they become 500.
+    if status >= 500 or status not in HTTPStatus._value2member_map_:
+        status = 500
+    if status == 500:
+        detail = None
     problem = ProblemDetails(
-        title=HTTPStatus(status).phrase, status=status, detail=detail, errors=errors
+        title=HTTPStatus(status).phrase,
+        status=status,
+        detail=detail,
+        errors=errors if status == 422 else None,
     )
     return JSONResponse(
         problem.model_dump(mode="json", exclude_none=True),
@@ -64,7 +73,8 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):
-        return problem_response(exc.status_code, detail=exc.detail, headers=exc.headers)
+        detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+        return problem_response(exc.status_code, detail=detail, headers=exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(request: Request, exc: RequestValidationError):
