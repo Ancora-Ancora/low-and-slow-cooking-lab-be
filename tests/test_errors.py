@@ -115,6 +115,17 @@ def test_validation_error_lists_fields(client):
         assert set(error) == {"loc", "msg", "type"}
 
 
+def test_invalid_path_parameter_lists_the_field(client):
+    response = client.get("/api/_test/http/not-a-number")
+    assert response.status_code == 422
+    assert response.headers["content-type"] == PROBLEM_JSON
+    body = response.json()
+    assert body["status"] == 422
+    errors = {tuple(e["loc"]): e for e in body["errors"]}
+    assert ("path", "status") in errors
+    assert set(errors[("path", "status")]) == {"loc", "msg", "type"}
+
+
 def test_not_found_maps_to_404(client):
     response = client.get("/api/_test/not-found")
     assert response.status_code == 404
