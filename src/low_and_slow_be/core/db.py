@@ -1,6 +1,8 @@
 from collections.abc import Iterator
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -29,3 +31,8 @@ def get_session() -> Iterator[Session]:
         raise
     finally:
         session.close()
+
+
+# scope="function" ends the dependency (commit included) before the response is sent, so a
+# failing commit becomes a 500 instead of a lost write behind a 200.
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
