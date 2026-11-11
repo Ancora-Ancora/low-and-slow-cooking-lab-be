@@ -1,9 +1,12 @@
 from fastapi import FastAPI
 
 from low_and_slow_be.api import api_router
+from low_and_slow_be.core.config import get_settings
+from low_and_slow_be.core.logging import RequestIdMiddleware, configure_logging
 
 
 def create_app() -> FastAPI:
+    configure_logging(get_settings())
     app = FastAPI(
         title="Low & Slow Cooking Lab API",
         docs_url="/api/docs",
@@ -11,6 +14,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         swagger_ui_oauth2_redirect_url="/api/docs/oauth2-redirect",
     )
+    app.add_middleware(RequestIdMiddleware)
     app.include_router(api_router)
     return app
 
