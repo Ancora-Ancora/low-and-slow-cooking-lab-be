@@ -2,7 +2,7 @@
 
 Backend of the Low & Slow Cooking Lab. Python 3.13 + FastAPI, managed with uv; tested with pytest, linted and formatted with ruff.
 
-Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Python + FastAPI for the backend" and ADR-0003 "Backend serves everything under /api; frontend calls it same-origin".
+Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Python + FastAPI for the backend", ADR-0003 "Backend serves everything under /api; frontend calls it same-origin", ADR-0004 (database session handling) and ADR-0005.
 
 ## Layout
 
@@ -15,6 +15,16 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 - `migrations/`: Alembic environment and `versions/`; `alembic.ini` at the be root.
 - Dependency rules: `router` → `service` → `models` (and `repository` when present). Nothing depends upward; services never import FastAPI.
 - `tests/`: pytest tests.
+
+## Configuration
+
+Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST_DATABASE_URL` must differ. `LOG_LEVEL` sets the root logging level (default `INFO`); `LOG_FORMAT` is `text` (humans) or `json` (log collectors).
+
+## Patterns
+
+- Services raise the domain errors `NotFound` / `Conflict` from `core/errors.py`; they never raise `HTTPException`, and never one with a 5xx status. `problem_response` forces any 5xx to a bare 500 anyway.
+- Endpoints that touch the database are plain `def` (not `async def`) and take the session as `session: SessionDep` (from `core/db.py`, ADR-0004). `SessionDep` commits before the response is sent, so a failed commit becomes a 500; do not use a bare `Depends(get_session)`.
+- DB tests request the `db_session` or `client` fixtures (`tests/conftest.py`) and need PostgreSQL up. Tests that do not need the database must not request them.
 
 ## Commands
 
