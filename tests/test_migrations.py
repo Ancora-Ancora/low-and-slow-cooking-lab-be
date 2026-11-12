@@ -1,12 +1,17 @@
+import os
+import subprocess
+import sys
+
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from conftest import alembic_config, check_test_database
+from conftest import BE_ROOT, alembic_config, check_test_database
 from sqlalchemy import Column, Engine, Integer, MetaData, Table, inspect
 
-from low_and_slow_be.core.config import Settings
+from low_and_slow_be.core.config import Settings, get_settings
 from low_and_slow_be.models import metadata
 
 
@@ -64,3 +69,22 @@ def test_fixture_refuses_dev_database():
     )
     with pytest.raises(RuntimeError, match="test_database_url.*database_url"):
         check_test_database(same)
+
+
+def _alembic_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "DATABASE_URL": get_settings().test_database_url, "LOG_LEVEL": "INFO"}
+    return subprocess.run(
+        [sys.executable, "-m", "alembic", *args],
+        cwd=BE_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+
+def test_cli_upgrade_reports_applied_revisions(db_engine: Engine):
+    _alembic_cli("downgrade", "base")
+    result = _alembic_cli("upgrade", "head")
+    head = ScriptDirectory.from_config(Config(str(BE_ROOT / "alembic.ini"))).get_current_head()
+    assert f"Running upgrade  -> {head}" in result.stderr
