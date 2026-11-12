@@ -46,3 +46,15 @@ def test_invalid_log_format_is_rejected(monkeypatch):
     monkeypatch.setenv("LOG_FORMAT", "xml")
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_log_level_is_case_insensitive(monkeypatch):
+    monkeypatch.setenv("LOG_LEVEL", "debug")
+    settings = Settings(_env_file=None)
+    assert settings.log_level == "DEBUG"
+
+
+def test_unknown_log_level_is_rejected(monkeypatch):
+    monkeypatch.setenv("LOG_LEVEL", "verbose")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

@@ -18,7 +18,7 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 
 ## Configuration
 
-Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST_DATABASE_URL` must differ. `LOG_LEVEL` sets the root logging level (default `INFO`); `LOG_FORMAT` is `text` (humans) or `json` (log collectors).
+Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST_DATABASE_URL` must differ. `LOG_LEVEL` sets the root logging level: `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`, in any case; `LOG_FORMAT` is `text` (humans) or `json` (log collectors).
 
 ## Patterns
 
