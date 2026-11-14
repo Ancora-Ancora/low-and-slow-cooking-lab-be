@@ -71,6 +71,38 @@ def test_fixture_refuses_dev_database():
         check_test_database(same)
 
 
+@pytest.mark.parametrize(
+    "test_url",
+    [
+        "postgresql+psycopg://u:p@127.0.0.1:5432/dev",
+        "postgresql+psycopg://u:p@[::1]/dev",
+        "postgresql+psycopg://u:p@localhost/dev",
+        "postgresql://other:secret@LOCALHOST:5432/dev",
+    ],
+)
+def test_fixture_refuses_the_dev_database_spelled_differently(test_url: str):
+    settings = Settings(
+        database_url="postgresql+psycopg://u:p@localhost:5432/dev", test_database_url=test_url
+    )
+    with pytest.raises(RuntimeError, match="test_database_url.*database_url"):
+        check_test_database(settings)
+
+
+@pytest.mark.parametrize(
+    "test_url",
+    [
+        "postgresql+psycopg://u:p@localhost:5432/dev-test",
+        "postgresql+psycopg://u:p@localhost:5433/dev",
+        "postgresql+psycopg://u:p@db.example:5432/dev",
+    ],
+)
+def test_fixture_accepts_a_separate_database(test_url: str):
+    settings = Settings(
+        database_url="postgresql+psycopg://u:p@localhost:5432/dev", test_database_url=test_url
+    )
+    check_test_database(settings)
+
+
 def _alembic_cli(*args: str) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "DATABASE_URL": get_settings().test_database_url, "LOG_LEVEL": "INFO"}
     return subprocess.run(
