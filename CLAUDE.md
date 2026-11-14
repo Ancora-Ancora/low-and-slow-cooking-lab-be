@@ -7,7 +7,7 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 ## Layout
 
 - `src/low_and_slow_be/main.py`: `create_app()` and the module-level `app`.
-- `src/low_and_slow_be/api.py`: `api_router` (prefix `/api`). All routes go under it; nothing is served outside `/api` (docs and OpenAPI included). No CORS.
+- `src/low_and_slow_be/api.py`: `API_PREFIX` (`/api`) and `api_router`. All routes go under it; nothing is served outside `/api` (docs and OpenAPI included). No CORS. Trailing slashes keep FastAPI's default `redirect_slashes`: `GET /api/health/` answers `307` to `/api/health` (the `Location` is absolute, built from the `Host` header); fe always calls the canonical path.
 - `src/low_and_slow_be/<feature>/`: one package per feature. `router.py` (HTTP only: path, status, dependencies), `schemas.py` (Pydantic models), `service.py` (application logic, raises domain exceptions), `models.py` (SQLAlchemy ORM models), `repository.py` (optional, only when queries get non-trivial).
 - `src/low_and_slow_be/health/`: `GET /api/health` liveness endpoint (`router.py`) and its `HealthResponse` model (`schemas.py`).
 - `src/low_and_slow_be/core/`: shared plumbing (config, db, errors, logging, models `Base`).
@@ -24,7 +24,8 @@ Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST
 
 - Services raise the domain errors `NotFound` / `Conflict` from `core/errors.py`; they never raise `HTTPException`, and never one with a 5xx status. `problem_response` forces any 5xx to a bare 500 anyway.
 - Endpoints that touch the database are plain `def` (not `async def`) and take the session as `session: SessionDep` (from `core/db.py`, ADR-0004). `SessionDep` commits before the response is sent, so a failed commit becomes a 500; do not use a bare `Depends(get_session)`.
-- DB tests request the `db_session` or `client` fixtures (`tests/conftest.py`) and need PostgreSQL up. Tests that do not need the database must not request them.
+- DB tests request the `db_session` or `client` fixtures (`tests/conftest.py`) and need PostgreSQL up. Tests that do not need the database must not request them; HTTP tests without the database use the `app_client` fixture (a `TestClient` on a fresh `create_app()`), not a module-level client.
+- `tests/routes.py` `all_route_paths(app)` lists every route path, including ones hidden from OpenAPI inside included routers.
 
 ## Commands
 

@@ -83,6 +83,13 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
+def app_client() -> Iterator[TestClient]:
+    """A TestClient on a fresh app, without the database. DB tests use `client`."""
+    with TestClient(create_app()) as test_client:
+        yield test_client
+
+
+@pytest.fixture
 def client(db_session: Session) -> Iterator[TestClient]:
     app = create_app()
 
