@@ -12,3 +12,7 @@ class Me(BaseModel):
 
 class MeUpdate(BaseModel):
     language: Language
+
+
+class LogoutResponse(BaseModel):
+    redirect_to: str

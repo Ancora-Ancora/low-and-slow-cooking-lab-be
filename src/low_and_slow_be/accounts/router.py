@@ -1,13 +1,18 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 
 from low_and_slow_be.accounts import service
 from low_and_slow_be.accounts.oidc import OidcClient, get_oidc_client
-from low_and_slow_be.accounts.schemas import Me, MeUpdate
-from low_and_slow_be.core.auth import CurrentUser, set_session_cookie
+from low_and_slow_be.accounts.schemas import LogoutResponse, Me, MeUpdate
+from low_and_slow_be.core.auth import (
+    SESSION_COOKIE,
+    CurrentUser,
+    clear_session_cookie,
+    set_session_cookie,
+)
 from low_and_slow_be.core.clock import Clock, get_clock
 from low_and_slow_be.core.config import Settings, get_settings
 from low_and_slow_be.core.db import SessionDep
@@ -117,6 +122,27 @@ def callback(
         samesite="lax",
     )
     return response
+
+
+@auth_router.post("/logout", response_model=LogoutResponse, summary="Sign out")
+def logout(
+    request: Request,
+    response: Response,
+    session: SessionDep,
+    settings: SettingsDep,
+    oidc: OidcDep,
+) -> LogoutResponse:
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        service.delete_session(session, token)
+    clear_session_cookie(response, settings)
+    try:
+        end_session = oidc.end_session_endpoint()
+    except service.SignInFailed as exc:
+        # The session is already gone; fall back to the welcome page.
+        logger.warning("end-session endpoint unavailable: %s", exc)
+        end_session = None
+    return LogoutResponse(redirect_to=service.logout_redirect(settings, end_session))
 
 
 def _me(user: CurrentUser) -> Me:

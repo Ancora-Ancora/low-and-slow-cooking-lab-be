@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, get_args
+from urllib.parse import urlencode
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session as DbSession
@@ -15,6 +16,7 @@ from low_and_slow_be.accounts.schemas import Language
 
 if TYPE_CHECKING:
     from low_and_slow_be.accounts.oidc import OidcClient
+    from low_and_slow_be.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +68,19 @@ def delete_session(db: DbSession, token: str) -> None:
     if row is not None:
         db.delete(row)
         db.flush()
+
+
+def logout_redirect(settings: "Settings", end_session_endpoint: str | None) -> str:
+    """Where the browser goes after sign-out: the provider's end-session, or /welcome."""
+    if end_session_endpoint is None:
+        return "/welcome"
+    query = urlencode(
+        {
+            "client_id": settings.oidc_client_id,
+            "post_logout_redirect_uri": f"{settings.public_origin}/welcome",
+        }
+    )
+    return f"{end_session_endpoint}?{query}"
 
 
 def set_language(db: DbSession, user: User, language: Language) -> User:
