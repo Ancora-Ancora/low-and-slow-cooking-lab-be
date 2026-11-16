@@ -36,3 +36,8 @@ def test_snapshot_detects_a_changed_endpoint():
 
     app.include_router(probe)
     assert app.openapi() != committed_snapshot()
+
+
+def test_snapshot_401_of_me_is_problem_json_only():
+    responses = committed_snapshot()["paths"]["/api/me"]["get"]["responses"]
+    assert list(responses["401"]["content"]) == ["application/problem+json"]

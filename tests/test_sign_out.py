@@ -47,3 +47,15 @@ def test_cross_site_sign_out_keeps_the_session(auth_client: TestClient, oidc_pro
 
     assert response.status_code == 403
     assert auth_client.get("/api/me").status_code == 200
+
+
+def test_same_site_sign_out_ends_the_session(auth_client: TestClient, oidc_provider: str):
+    sign_in(auth_client, oidc_provider)
+    token = auth_client.cookies["lsl_session"]
+
+    response = auth_client.post("/api/auth/logout", headers={"Origin": "https://testserver"})
+
+    assert response.status_code == 200
+    auth_client.cookies.clear()
+    auth_client.cookies.set("lsl_session", token)
+    assert auth_client.get("/api/me").status_code == 401

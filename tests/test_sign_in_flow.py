@@ -280,3 +280,16 @@ def test_duplicate_user_insert_fails_cleanly(
 
     _assert_failed(response, db_session)
     assert list(db_session.scalars(select(User).where(User.subject == "race"))) == []
+
+
+def test_bad_set_language_is_tolerated(auth_client: TestClient, oidc_provider: str, db_session):
+    response = auth_client.get(
+        "/api/auth/login",
+        params={"language": "en", "set_language": "maybe"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 302
+    assert response.headers["location"].startswith(oidc_provider)
+    [attempt] = _attempts(db_session)
+    assert attempt.set_language is False

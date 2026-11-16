@@ -10,7 +10,7 @@ from low_and_slow_be.core.models import Base
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
-        UniqueConstraint("issuer", "subject"),
+        UniqueConstraint("issuer", "subject", name="uq_users_issuer_subject"),
         CheckConstraint("language IN ('it','en')", name="language"),
     )
 

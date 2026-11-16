@@ -88,3 +88,10 @@ def test_auth_settings_from_environment(monkeypatch):
     assert settings.oidc_issuer == "https://idp.example"
     assert settings.session_cookie_secure is False
     assert settings.redirect_uri == "https://lab.example/api/auth/callback"
+
+
+def test_public_origin_trailing_slash_is_stripped():
+    settings = Settings(public_origin="https://host/")
+
+    assert settings.public_origin == "https://host"
+    assert settings.redirect_uri == "https://host/api/auth/callback"

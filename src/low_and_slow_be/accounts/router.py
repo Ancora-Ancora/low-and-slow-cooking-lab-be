@@ -51,10 +51,14 @@ def login(
     clock: ClockDep,
     return_to: str | None = None,
     language: str | None = None,
-    set_language: bool = False,
+    set_language: str | None = None,
 ) -> RedirectResponse:
     attempt = service.start_sign_in(
-        session, return_to=return_to, language=language, set_language=set_language, now=clock()
+        session,
+        return_to=return_to,
+        language=language,
+        set_language=set_language == "true",
+        now=clock(),
     )
     try:
         url = oidc.authorization_url(

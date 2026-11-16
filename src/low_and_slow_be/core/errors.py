@@ -96,7 +96,7 @@ def register_error_handlers(app: FastAPI) -> None:
 
 
 def _problem_json_only_in_openapi(app: FastAPI) -> None:
-    """Drop the `application/json` entry FastAPI adds next to `model=` responses."""
+    """Drop the `application/json` entry FastAPI adds next to `model=` errors."""
     generate = app.openapi
 
     def openapi() -> dict:
@@ -104,8 +104,10 @@ def _problem_json_only_in_openapi(app: FastAPI) -> None:
             schema = generate()
             for path_item in schema.get("paths", {}).values():
                 for operation in path_item.values():
-                    for code in ("422", "default"):
-                        content = operation.get("responses", {}).get(code, {}).get("content")
+                    for code, response in operation.get("responses", {}).items():
+                        if code != "default" and not code.startswith("4"):
+                            continue
+                        content = response.get("content")
                         if content and PROBLEM_JSON in content:
                             content.pop("application/json", None)
         return app.openapi_schema

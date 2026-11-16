@@ -45,7 +45,7 @@ def upgrade() -> None:
         sa.Column("last_sign_in_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("language IN ('it','en')", name=op.f("ck_users_language")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),
-        sa.UniqueConstraint("issuer", "subject", name=op.f("uq_users_issuer")),
+        sa.UniqueConstraint("issuer", "subject", name=op.f("uq_users_issuer_subject")),
     )
     op.create_table(
         "sessions",

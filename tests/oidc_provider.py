@@ -27,8 +27,13 @@ def oidc_provider() -> Iterator[str]:
 
 
 @pytest.fixture
-def auth_client(db_session: Session, oidc_provider: str) -> Iterator[TestClient]:
+def auth_client(
+    db_session: Session, oidc_provider: str, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
     """A DB TestClient over https (so `Secure` cookies are sent) pointed at the mock provider."""
+    # OriginCheckMiddleware reads the settings once in create_app, not through the override.
+    monkeypatch.setenv("PUBLIC_ORIGIN", PUBLIC_ORIGIN)
+    get_settings.cache_clear()
     app = create_app()
     settings = Settings(oidc_issuer=oidc_provider, public_origin=PUBLIC_ORIGIN)
 
@@ -39,6 +44,7 @@ def auth_client(db_session: Session, oidc_provider: str) -> Iterator[TestClient]
     app.dependency_overrides[get_settings] = lambda: settings
     with TestClient(app, base_url=PUBLIC_ORIGIN) as test_client:
         yield test_client
+    get_settings.cache_clear()
 
 
 def authorize(login: httpx2.Response, *, sub: str = "matteo", deny: bool = False) -> str:

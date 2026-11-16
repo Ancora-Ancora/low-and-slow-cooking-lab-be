@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     def redirect_uri(self) -> str:
         return f"{self.public_origin}/api/auth/callback"
 
+    @field_validator("public_origin")
+    @classmethod
+    def _strip_trailing_slashes(cls, value: str) -> str:
+        return value.rstrip("/")
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_case_log_level(cls, value: object) -> object:
