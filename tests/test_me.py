@@ -1,0 +1,87 @@
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from accounts_factory import make_session, make_user
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session as DbSession
+
+from low_and_slow_be.core.clock import get_clock
+
+NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def me_client(client: TestClient) -> Iterator[TestClient]:
+    client.app.dependency_overrides[get_clock] = lambda: lambda: NOW  # type: ignore[attr-defined]
+    yield client
+
+
+def _sign_in(client: TestClient, db: DbSession, *, last_used_at: datetime, **user_kwargs) -> None:
+    user = make_user(db, now=NOW, **user_kwargs)
+    token = make_session(db, user, last_used_at=last_used_at)
+    # The cookie is Secure and the test server is plain http: send it as a header.
+    client.headers["Cookie"] = f"lsl_session={token}"
+
+
+def test_me_without_session_is_401(me_client: TestClient):
+    response = me_client.get("/api/me")
+
+    assert response.status_code == 401
+    body = response.json()
+    assert body["status"] == 401
+    assert body["title"] == "Unauthorized"
+    assert body["detail"] == "Sign-in required"
+
+
+def test_health_stays_public(me_client: TestClient):
+    assert me_client.get("/api/health").status_code == 200
+
+
+def test_read_the_current_user(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW, language="it")
+
+    response = me_client.get("/api/me")
+
+    assert response.status_code == 200
+    assert response.json() == {"display_name": "Matteo", "language": "it"}
+
+
+def test_expired_session_is_401(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW - timedelta(days=31))
+
+    assert me_client.get("/api/me").status_code == 401
+
+
+def test_touched_session_resets_the_cookie(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW - timedelta(days=29))
+
+    response = me_client.get("/api/me")
+
+    assert response.status_code == 200
+    cookie = response.headers["set-cookie"]
+    assert cookie.startswith("lsl_session=")
+    assert "Max-Age=2592000" in cookie
+    assert "HttpOnly" in cookie
+    assert "Secure" in cookie
+    assert "SameSite=lax" in cookie
+    assert "Path=/" in cookie
+
+
+def test_choose_english(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW)
+
+    patched = me_client.patch("/api/me", json={"language": "en"})
+
+    assert patched.status_code == 200
+    assert patched.json() == {"display_name": "Matteo", "language": "en"}
+    assert me_client.get("/api/me").json()["language"] == "en"
+
+
+def test_unsupported_language_is_422(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW)
+
+    response = me_client.patch("/api/me", json={"language": "fr"})
+
+    assert response.status_code == 422
+    assert ["body", "language"] in [e["loc"] for e in response.json()["errors"]]
