@@ -12,12 +12,13 @@ def make_user(
     db: DbSession,
     *,
     now: datetime,
+    issuer: str = "http://issuer.test",
     subject: str = "matteo",
     display_name: str = "Matteo",
     language: str | None = None,
 ) -> User:
     user = User(
-        issuer="http://issuer.test",
+        issuer=issuer,
         subject=subject,
         email=None,
         display_name=display_name,

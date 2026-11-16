@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from low_and_slow_be.accounts.router import me_router
+from low_and_slow_be.accounts.router import auth_router, me_router
 from low_and_slow_be.core.auth import require_user
 from low_and_slow_be.core.errors import _PROBLEM_CONTENT, ERROR_RESPONSES, ProblemDetails
 from low_and_slow_be.health.router import router as health_router
@@ -23,6 +23,7 @@ PUBLIC_PATHS = frozenset(
 
 public_router = APIRouter()
 public_router.include_router(health_router)
+public_router.include_router(auth_router)
 
 protected_router = APIRouter(
     dependencies=[Depends(require_user)],

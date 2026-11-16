@@ -10,6 +10,7 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 - `src/low_and_slow_be/api.py`: `API_PREFIX` (`/api`) and `api_router`. All routes go under it; nothing is served outside `/api` (docs and OpenAPI included). No CORS. Trailing slashes keep FastAPI's default `redirect_slashes`: `GET /api/health/` answers `307` to `/api/health` (the `Location` is absolute, built from the `Host` header); fe always calls the canonical path.
 - `src/low_and_slow_be/<feature>/`: one package per feature. `router.py` (HTTP only: path, status, dependencies), `schemas.py` (Pydantic models), `service.py` (application logic, raises domain exceptions), `models.py` (SQLAlchemy ORM models), `repository.py` (optional, only when queries get non-trivial).
 - `src/low_and_slow_be/health/`: `GET /api/health` liveness endpoint (`router.py`) and its `HealthResponse` model (`schemas.py`).
+- `src/low_and_slow_be/accounts/`: users, sessions and sign-in. `router.py` has `auth_router` (`GET /api/auth/login`, `GET /api/auth/callback`) and `me_router`; `oidc.py` (`OidcClient`) talks to the provider (discovery, PKCE, code redemption, ID-token validation with joserfc); sign-in attempts are `sign_in_attempts` rows named by the `lsl_signin` cookie, single use, valid 10 minutes. Provider tokens never leave `OidcClient.redeem`.
 - `src/low_and_slow_be/core/`: shared plumbing (config, db, errors, logging, models `Base`).
 - `src/low_and_slow_be/models.py`: model registry for Alembic. A new feature's `models` module must be imported here, or autogenerate and the drift test will not see its tables.
 - `migrations/`: Alembic environment and `versions/`; `alembic.ini` at the be root.
@@ -21,11 +22,19 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST_DATABASE_URL` must differ. `LOG_LEVEL` sets the root logging level: `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`, in any case; `LOG_FORMAT` is `text` (humans) or `json` (log collectors).
 `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` configure the sign-in provider; `PUBLIC_ORIGIN` is the browser-facing origin (the redirect URI is `PUBLIC_ORIGIN/api/auth/callback`, and `OriginCheckMiddleware` refuses unsafe `/api` requests from any other `Origin`); `SESSION_COOKIE_SECURE` (default `true`) sets the `Secure` flag on session cookies.
 
+### Sign-in for local development
+
+The defaults point at a mock OIDC provider on port 9400: run `uv run oidc-provider-mock --port 9400` next to the dev server. Its authorization page asks for a subject; any value signs you in.
+
+- Safari did not accept `Secure` cookies over `http://localhost`: when testing on Safari, set `SESSION_COOKIE_SECURE=false` in your local `.env` only.
+- A phone on the LAN (`http://192.168.x.x`) loses `Secure` cookies (and the service worker): use a tunnel with HTTPS instead.
+
 ## Patterns
 
 - Services raise the domain errors `NotFound` / `Conflict` from `core/errors.py`; they never raise `HTTPException`, and never one with a 5xx status. `problem_response` forces any 5xx to a bare 500 anyway.
 - Endpoints that touch the database are plain `def` (not `async def`) and take the session as `session: SessionDep` (from `core/db.py`, ADR-0004). `SessionDep` commits before the response is sent, so a failed commit becomes a 500; do not use a bare `Depends(get_session)`.
 - DB tests request the `db_session` or `client` fixtures (`tests/conftest.py`) and need PostgreSQL up. Tests that do not need the database must not request them; HTTP tests without the database use the `app_client` fixture (a `TestClient` on a fresh `create_app()`), not a module-level client.
+- Sign-in tests use a real provider: the session fixture `oidc_provider` (`tests/oidc_provider.py`) runs `oidc-provider-mock` in a thread and yields its issuer; `auth_client` is a DB `TestClient` on `https://testserver` (so `Secure` cookies are sent) pointed at it; `sign_in(client, issuer, sub=..., deny=..., **login_params)` drives the whole flow and returns the callback response.
 - `tests/routes.py` `all_route_paths(app)` lists every route path, including ones hidden from OpenAPI inside included routers.
 
 ## Commands
@@ -37,6 +46,7 @@ docker compose up -d                                           # PostgreSQL (run
 uv run alembic upgrade head                                    # apply migrations to the dev database
 uv run alembic revision --autogenerate -m "..."                # new migration (review it, then commit)
 uv run python -m low_and_slow_be.export_openapi                # re-export openapi.json (after any API change)
+uv run oidc-provider-mock --port 9400                          # mock sign-in provider for local development
 uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
 uv run ruff format                                             # format (--check to verify only)
