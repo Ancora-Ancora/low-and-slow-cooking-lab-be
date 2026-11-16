@@ -15,6 +15,16 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     log_format: Literal["text", "json"] = "text"
 
+    oidc_issuer: str = "http://localhost:9400"
+    oidc_client_id: str = "low-and-slow-dev"
+    oidc_client_secret: str = "dev-secret"
+    public_origin: str = "http://localhost:5173"
+    session_cookie_secure: bool = True
+
+    @property
+    def redirect_uri(self) -> str:
+        return f"{self.public_origin}/api/auth/callback"
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_case_log_level(cls, value: object) -> object:

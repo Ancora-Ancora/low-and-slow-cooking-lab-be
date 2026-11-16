@@ -32,6 +32,14 @@ class DomainError(Exception):
         self.detail = detail
 
 
+class Unauthorized(DomainError):
+    status_code = 401
+
+
+class Forbidden(DomainError):
+    status_code = 403
+
+
 class NotFound(DomainError):
     status_code = 404
 

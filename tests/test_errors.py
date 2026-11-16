@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
 
-from low_and_slow_be.core.errors import Conflict, NotFound
+from low_and_slow_be.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from low_and_slow_be.core.logging import RequestIdFilter
 from low_and_slow_be.main import create_app
 
@@ -28,6 +28,14 @@ def build_test_router() -> APIRouter:
     @router.get("/conflict")
     def conflict():
         raise Conflict("Recipe name already used")
+
+    @router.get("/unauthorized")
+    def unauthorized():
+        raise Unauthorized("Sign-in required")
+
+    @router.get("/forbidden")
+    def forbidden():
+        raise Forbidden("Not yours")
 
     @router.post("/items")
     def items(item: Item, limit: int):
@@ -136,6 +144,18 @@ def test_conflict_maps_to_409(client):
     response = client.get("/api/_test/conflict")
     assert response.status_code == 409
     assert response.json()["detail"] == "Recipe name already used"
+
+
+def test_unauthorized_maps_to_401(client):
+    response = client.get("/api/_test/unauthorized")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Sign-in required"
+
+
+def test_forbidden_maps_to_403(client):
+    response = client.get("/api/_test/forbidden")
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Not yours"
 
 
 def test_unexpected_failure_is_500_without_internals(client):

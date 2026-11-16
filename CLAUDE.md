@@ -19,6 +19,7 @@ Architecture decisions live in the orchestrator repo, `docs/adr/`: ADR-0001 "Pyt
 ## Configuration
 
 Copy `.env.example` to `.env` (git-ignored) and adjust. `DATABASE_URL` and `TEST_DATABASE_URL` must differ. `LOG_LEVEL` sets the root logging level: `DEBUG`, `INFO` (default), `WARNING`, `ERROR` or `CRITICAL`, in any case; `LOG_FORMAT` is `text` (humans) or `json` (log collectors).
+`OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` configure the sign-in provider; `PUBLIC_ORIGIN` is the browser-facing origin (the redirect URI is `PUBLIC_ORIGIN/api/auth/callback`, and `OriginCheckMiddleware` refuses unsafe `/api` requests from any other `Origin`); `SESSION_COOKIE_SECURE` (default `true`) sets the `Secure` flag on session cookies.
 
 ## Patterns
 
