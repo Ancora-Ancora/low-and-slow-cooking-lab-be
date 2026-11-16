@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import secrets
 import unicodedata
 import uuid
@@ -14,6 +15,8 @@ from low_and_slow_be.accounts.schemas import Language
 
 if TYPE_CHECKING:
     from low_and_slow_be.accounts.oidc import OidcClient
+
+logger = logging.getLogger(__name__)
 
 SESSION_MAX_AGE = timedelta(days=30)
 SESSION_TOUCH_INTERVAL = timedelta(hours=1)
@@ -136,11 +139,40 @@ def finish_sign_in(
     """Complete the attempt named by the browser's cookie; return (session token, return_to).
 
     The attempt is deleted as soon as it is loaded, whatever the outcome, so it is single use.
-    The caller must commit even when this raises `SignInFailed`.
+    Any other error after that becomes `SignInFailed` too. The caller must commit even when
+    this raises `SignInFailed`.
     """
     attempt = _take_attempt(db, attempt_id)
     if attempt is None:
         raise SignInFailed("no sign-in attempt for this browser")
+    # Everything after the deletion runs in a savepoint: a failure undoes only its own writes,
+    # so the caller can still commit the deletion and answer the failure redirect.
+    savepoint = db.begin_nested()
+    try:
+        result = _complete_sign_in(
+            db, attempt, state=state, code=code, error=error, oidc=oidc, now=now
+        )
+    except SignInFailed:
+        savepoint.rollback()
+        raise
+    except Exception as exc:
+        savepoint.rollback()
+        logger.exception("unexpected error while finishing a sign-in")
+        raise SignInFailed(f"unexpected error: {type(exc).__name__}") from exc
+    savepoint.commit()
+    return result
+
+
+def _complete_sign_in(
+    db: DbSession,
+    attempt: SignInAttempt,
+    *,
+    state: str | None,
+    code: str | None,
+    error: str | None,
+    oidc: "OidcClient",
+    now: datetime,
+) -> tuple[str, str]:
     if now - attempt.created_at > SIGN_IN_ATTEMPT_MAX_AGE:
         raise SignInFailed("sign-in attempt expired")
     if error is not None:

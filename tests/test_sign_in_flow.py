@@ -2,12 +2,14 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx2
+import pytest
 from accounts_factory import make_user
 from fastapi.testclient import TestClient
 from oidc_provider import authorize, sign_in
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from low_and_slow_be.accounts import service
 from low_and_slow_be.accounts.models import Session, SignInAttempt, User
 from low_and_slow_be.core.clock import get_clock
 from low_and_slow_be.core.config import Settings, get_settings
@@ -244,3 +246,37 @@ def test_unreachable_provider_fails_the_sign_in(client: TestClient):
     assert response.status_code == 302
     assert response.headers["location"] == FAILED
     assert "lsl_signin" not in _set_cookies(response)
+
+
+def test_unexpected_error_after_the_attempt_is_taken_fails_cleanly(
+    auth_client: TestClient, db_session: DbSession, monkeypatch: pytest.MonkeyPatch
+):
+    def boom(*args, **kwargs):
+        raise RuntimeError("database trouble")
+
+    monkeypatch.setattr(service, "upsert_user", boom)
+    login = auth_client.get("/api/auth/login", follow_redirects=False)
+
+    response = auth_client.get(authorize(login), follow_redirects=False)
+
+    _assert_failed(response, db_session)
+
+
+def test_duplicate_user_insert_fails_cleanly(
+    auth_client: TestClient,
+    oidc_provider: str,
+    db_session: DbSession,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    # Two tabs finishing a first sign-in for the same new subject: the second insert collides.
+    def racing_upsert(db: DbSession, **kwargs):
+        make_user(db, now=kwargs["now"], issuer=kwargs["issuer"], subject="race")
+        return make_user(db, now=kwargs["now"], issuer=kwargs["issuer"], subject="race")
+
+    monkeypatch.setattr(service, "upsert_user", racing_upsert)
+    login = auth_client.get("/api/auth/login", follow_redirects=False)
+
+    response = auth_client.get(authorize(login), follow_redirects=False)
+
+    _assert_failed(response, db_session)
+    assert list(db_session.scalars(select(User).where(User.subject == "race"))) == []
