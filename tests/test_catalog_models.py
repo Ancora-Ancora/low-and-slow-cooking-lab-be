@@ -19,9 +19,9 @@ NOW = datetime(2026, 11, 17, tzinfo=UTC)
 
 
 def _chart(db: DbSession) -> ButcherChart:
-    db.add(Animal(id="beef", name_it="Manzo", name_en="Beef", position=1, created_at=NOW))
+    db.add(Animal(id="test-animal", name_it="Manzo", name_en="Beef", position=1, created_at=NOW))
     db.flush()
-    chart = ButcherChart(id="beef-italian", animal_id="beef")
+    chart = ButcherChart(id="test-chart", animal_id="test-animal")
     db.add(chart)
     db.flush()
     return chart
@@ -42,16 +42,16 @@ def _cut(chart_id: str, id: str, number: int, owner_id=None) -> Cut:
 
 def test_two_catalog_cuts_cannot_share_a_number(db_session: DbSession):
     chart = _chart(db_session)
-    db_session.add(_cut(chart.id, "beef-italian-1", 1))
+    db_session.add(_cut(chart.id, "test-chart-1", 1))
     db_session.flush()
-    db_session.add(_cut(chart.id, "beef-italian-1b", 1))
+    db_session.add(_cut(chart.id, "test-chart-1b", 1))
     with pytest.raises(IntegrityError):
         db_session.flush()
 
 
 def test_cut_number_must_be_positive(db_session: DbSession):
     chart = _chart(db_session)
-    db_session.add(_cut(chart.id, "beef-italian-0", 0))
+    db_session.add(_cut(chart.id, "test-chart-0", 0))
     with pytest.raises(IntegrityError):
         db_session.flush()
 
@@ -79,4 +79,4 @@ def test_deleting_a_user_deletes_owned_rows(db_session: DbSession):
     assert db_session.scalars(select(Animal).where(Animal.id == "u-animal")).all() == []
     assert db_session.scalars(select(Cut).where(Cut.id == "u-cut")).all() == []
     assert db_session.scalars(select(CustomCutCounter)).all() == []
-    assert db_session.get(Animal, "beef") is not None
+    assert db_session.get(Animal, "test-animal") is not None
