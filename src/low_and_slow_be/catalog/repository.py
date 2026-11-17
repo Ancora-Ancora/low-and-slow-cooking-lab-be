@@ -69,6 +69,12 @@ def cut(db: Session, user_id: uuid.UUID, cut_id: str) -> Cut | None:
     return db.scalars(select(Cut).where(Cut.id == cut_id, visible(Cut, user_id))).first()
 
 
+def animal(db: Session, user_id: uuid.UUID, animal_id: str) -> Animal | None:
+    return db.scalars(
+        select(Animal).where(Animal.id == animal_id, visible(Animal, user_id))
+    ).first()
+
+
 def synonyms(db: Session, cut_ids: list[str]) -> dict[str, dict[str, list[str]]]:
     result: dict[str, dict[str, list[str]]] = {}
     if not cut_ids:
@@ -102,19 +108,21 @@ def parts(db: Session, cut_ids: list[str]) -> dict[str, list[str]]:
 def find_duplicate_animal(
     db: Session, user_id: uuid.UUID, key: str, exclude_id: str | None = None
 ) -> str | None:
-    """Id of a visible animal with a name or synonym whose `name_key` is `key`."""
+    """Id of a visible animal with a name or synonym whose `name_key` is `key`; catalog first."""
     stmt = select(NameKey.animal_id).where(
         NameKey.animal_id.is_not(None), NameKey.name_key == key, visible(NameKey, user_id)
     )
     if exclude_id is not None:
         stmt = stmt.where(NameKey.animal_id != exclude_id)
-    return db.scalars(stmt.order_by(NameKey.animal_id).limit(1)).first()
+    return db.scalars(
+        stmt.order_by(NameKey.owner_id.is_not(None), NameKey.animal_id).limit(1)
+    ).first()
 
 
 def find_duplicate_cut(
     db: Session, user_id: uuid.UUID, chart_id: str, key: str, exclude_id: str | None = None
 ) -> str | None:
-    """Id of a visible cut of `chart_id` with a name or synonym whose `name_key` is `key`."""
+    """Id of a visible cut of `chart_id` whose `name_key` is `key`; catalog first."""
     stmt = select(NameKey.cut_id).where(
         NameKey.cut_id.is_not(None),
         NameKey.chart_id == chart_id,
@@ -123,7 +131,7 @@ def find_duplicate_cut(
     )
     if exclude_id is not None:
         stmt = stmt.where(NameKey.cut_id != exclude_id)
-    return db.scalars(stmt.order_by(NameKey.cut_id).limit(1)).first()
+    return db.scalars(stmt.order_by(NameKey.owner_id.is_not(None), NameKey.cut_id).limit(1)).first()
 
 
 def next_cut_number(db: Session, chart_id: str, user_id: uuid.UUID) -> int:

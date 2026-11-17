@@ -41,3 +41,27 @@ def add_cut(
     chart_id: str, body: schemas.NameIn, user: CurrentUser, session: SessionDep, clock: ClockDep
 ) -> schemas.CutDetail:
     return service.add_cut(session, user, chart_id, body.name, now=clock())
+
+
+@catalog_router.patch("/animals/{animal_id}", summary="Rename a custom animal")
+def rename_animal(
+    animal_id: str, body: schemas.NameIn, user: CurrentUser, session: SessionDep
+) -> schemas.Animal:
+    return service.rename_animal(session, user, animal_id, body.name)
+
+
+@catalog_router.delete("/animals/{animal_id}", status_code=204, summary="Delete a custom animal")
+def delete_animal(animal_id: str, user: CurrentUser, session: SessionDep) -> None:
+    service.delete_animal(session, user, animal_id)
+
+
+@catalog_router.patch("/cuts/{cut_id}", summary="Rename a custom cut")
+def rename_cut(
+    cut_id: str, body: schemas.NameIn, user: CurrentUser, session: SessionDep
+) -> schemas.CutDetail:
+    return service.rename_cut(session, user, cut_id, body.name)
+
+
+@catalog_router.delete("/cuts/{cut_id}", status_code=204, summary="Delete a custom cut")
+def delete_cut(cut_id: str, user: CurrentUser, session: SessionDep) -> None:
+    service.delete_cut(session, user, cut_id)

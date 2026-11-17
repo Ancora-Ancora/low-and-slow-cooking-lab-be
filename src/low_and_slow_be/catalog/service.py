@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
@@ -8,7 +9,7 @@ from low_and_slow_be.catalog import models as m
 from low_and_slow_be.catalog import repository, schemas
 from low_and_slow_be.catalog.keys import name_key, search_key
 from low_and_slow_be.core.clock import utcnow
-from low_and_slow_be.core.errors import Conflict, ExistingRef, NotFound
+from low_and_slow_be.core.errors import Conflict, ExistingRef, Forbidden, NotFound
 
 
 def _style(row: m.ButcheryStyle | None) -> schemas.Style | None:
@@ -122,6 +123,9 @@ def add_cut(
     """Add a custom cut to a visible chart, numbered after the chart's highest number."""
     if repository.chart_with_style(db, user.id, chart_id) is None:
         raise NotFound("Chart not found")
+    # Take the counter-row lock first: it serialises this user's adds to the chart, so a
+    # double submit sees the first cut and gets a 409 (its counter increment rolls back).
+    number = repository.next_cut_number(db, chart_id, user.id)
     existing = repository.find_duplicate_cut(db, user.id, chart_id, name_key(name))
     if existing is not None:
         raise Conflict(
@@ -132,7 +136,7 @@ def add_cut(
         id=str(uuid.uuid4()),
         chart_id=chart_id,
         owner_id=user.id,
-        number=repository.next_cut_number(db, chart_id, user.id),
+        number=number,
         name_it=name,
         name_en=name,
         has_area=False,
@@ -143,3 +147,76 @@ def add_cut(
     db.add(_name_key_row(name, user, cut_id=cut.id, chart_id=chart_id))
     db.flush()
     return get_cut(db, user, cut.id)
+
+
+def _own_animal(db: Session, user: User, animal_id: str) -> m.Animal:
+    row = repository.animal(db, user.id, animal_id)
+    if row is None:
+        raise NotFound("Animal not found")
+    if row.owner_id is None:
+        raise Forbidden("Catalog animals cannot be changed")
+    return row
+
+
+def _own_cut(db: Session, user: User, cut_id: str) -> m.Cut:
+    row = repository.cut(db, user.id, cut_id)
+    if row is None:
+        raise NotFound("Cut not found")
+    if row.owner_id is None:
+        raise Forbidden("Catalog cuts cannot be changed")
+    return row
+
+
+def rename_animal(db: Session, user: User, animal_id: str, name: str) -> schemas.Animal:
+    """Rename a custom animal; its own name never counts as a duplicate."""
+    row = _own_animal(db, user, animal_id)
+    existing = repository.find_duplicate_animal(db, user.id, name_key(name), exclude_id=row.id)
+    if existing is not None:
+        raise Conflict(
+            "An animal with this name already exists",
+            existing=ExistingRef(kind="animal", id=existing),
+        )
+    row.name_it = name
+    row.name_en = name
+    db.execute(delete(m.NameKey).where(m.NameKey.animal_id == row.id))
+    db.add(_name_key_row(name, user, animal_id=row.id))
+    db.flush()
+    charts = [
+        schemas.ChartRef(id=chart.id, style=_style(style))
+        for chart, style in repository.charts_with_styles(db, user.id)
+        if chart.animal_id == row.id
+    ]
+    return schemas.Animal(**_animal_ref(row).model_dump(), charts=charts)
+
+
+def rename_cut(db: Session, user: User, cut_id: str, name: str) -> schemas.CutDetail:
+    """Rename a custom cut (number unchanged); its own name never counts as a duplicate."""
+    row = _own_cut(db, user, cut_id)
+    existing = repository.find_duplicate_cut(
+        db, user.id, row.chart_id, name_key(name), exclude_id=row.id
+    )
+    if existing is not None:
+        raise Conflict(
+            "A cut with this name already exists in this chart",
+            existing=ExistingRef(kind="cut", id=existing),
+        )
+    row.name_it = name
+    row.name_en = name
+    db.execute(delete(m.NameKey).where(m.NameKey.cut_id == row.id))
+    db.add(_name_key_row(name, user, cut_id=row.id, chart_id=row.chart_id))
+    db.flush()
+    return get_cut(db, user, row.id)
+
+
+def delete_animal(db: Session, user: User, animal_id: str) -> None:
+    """Delete a custom animal; the database cascades its chart, cuts, name keys and counters."""
+    row = _own_animal(db, user, animal_id)
+    db.execute(delete(m.Animal).where(m.Animal.id == row.id))
+    db.expire_all()
+
+
+def delete_cut(db: Session, user: User, cut_id: str) -> None:
+    """Delete a custom cut. The chart's counter stays, so its number is never reused."""
+    row = _own_cut(db, user, cut_id)
+    db.execute(delete(m.Cut).where(m.Cut.id == row.id))
+    db.expire_all()
