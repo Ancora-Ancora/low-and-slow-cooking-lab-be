@@ -1,16 +1,19 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.catalog.models import (
     Animal,
     ButcherChart,
     ButcheryStyle,
+    CustomCutCounter,
     Cut,
     CutPart,
     CutSynonym,
+    NameKey,
 )
 
 
@@ -94,3 +97,53 @@ def parts(db: Session, cut_ids: list[str]) -> dict[str, list[str]]:
     for cut_id, part_id in db.execute(stmt):
         result.setdefault(cut_id, []).append(part_id)
     return result
+
+
+def find_duplicate_animal(
+    db: Session, user_id: uuid.UUID, key: str, exclude_id: str | None = None
+) -> str | None:
+    """Id of a visible animal with a name or synonym whose `name_key` is `key`."""
+    stmt = select(NameKey.animal_id).where(
+        NameKey.animal_id.is_not(None), NameKey.name_key == key, visible(NameKey, user_id)
+    )
+    if exclude_id is not None:
+        stmt = stmt.where(NameKey.animal_id != exclude_id)
+    return db.scalars(stmt.order_by(NameKey.animal_id).limit(1)).first()
+
+
+def find_duplicate_cut(
+    db: Session, user_id: uuid.UUID, chart_id: str, key: str, exclude_id: str | None = None
+) -> str | None:
+    """Id of a visible cut of `chart_id` with a name or synonym whose `name_key` is `key`."""
+    stmt = select(NameKey.cut_id).where(
+        NameKey.cut_id.is_not(None),
+        NameKey.chart_id == chart_id,
+        NameKey.name_key == key,
+        visible(NameKey, user_id),
+    )
+    if exclude_id is not None:
+        stmt = stmt.where(NameKey.cut_id != exclude_id)
+    return db.scalars(stmt.order_by(NameKey.cut_id).limit(1)).first()
+
+
+def next_cut_number(db: Session, chart_id: str, user_id: uuid.UUID) -> int:
+    """The next custom cut number of `chart_id` for the user; never hands one out twice.
+
+    The first add seeds the counter with the chart's highest catalog number. The upsert
+    locks the counter row, so concurrent adds by the same user wait for each other.
+    """
+    catalog_max = (
+        select(func.coalesce(func.max(Cut.number), 0))
+        .where(Cut.chart_id == chart_id, Cut.owner_id.is_(None))
+        .scalar_subquery()
+    )
+    stmt = (
+        insert(CustomCutCounter)
+        .values(chart_id=chart_id, owner_id=user_id, last_number=catalog_max + 1)
+        .on_conflict_do_update(
+            index_elements=[CustomCutCounter.chart_id, CustomCutCounter.owner_id],
+            set_={"last_number": CustomCutCounter.last_number + 1},
+        )
+        .returning(CustomCutCounter.last_number)
+    )
+    return db.execute(stmt).scalar_one()

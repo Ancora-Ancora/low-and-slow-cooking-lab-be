@@ -1,9 +1,14 @@
+import uuid
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import models as m
 from low_and_slow_be.catalog import repository, schemas
-from low_and_slow_be.core.errors import NotFound
+from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.core.clock import utcnow
+from low_and_slow_be.core.errors import Conflict, ExistingRef, NotFound
 
 
 def _style(row: m.ButcheryStyle | None) -> schemas.Style | None:
@@ -74,3 +79,67 @@ def get_cut(db: Session, user: User, cut_id: str) -> schemas.CutDetail:
         **cut.model_dump(),
         chart=schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style)),
     )
+
+
+def _name_key_row(name: str, user: User, **target: str) -> m.NameKey:
+    return m.NameKey(
+        **target, owner_id=user.id, name_key=name_key(name), search_key=search_key(name)
+    )
+
+
+def add_animal(db: Session, user: User, name: str, now: datetime | None = None) -> schemas.Animal:
+    """Add a custom animal with its single chart (no style, no cuts). `name` is trimmed."""
+    existing = repository.find_duplicate_animal(db, user.id, name_key(name))
+    if existing is not None:
+        raise Conflict(
+            "An animal with this name already exists",
+            existing=ExistingRef(kind="animal", id=existing),
+        )
+    animal = m.Animal(
+        id=str(uuid.uuid4()),
+        owner_id=user.id,
+        name_it=name,
+        name_en=name,
+        position=None,
+        created_at=now or utcnow(),
+    )
+    db.add(animal)
+    db.flush()
+    chart = m.ButcherChart(
+        id=str(uuid.uuid4()), animal_id=animal.id, style_id=None, owner_id=user.id
+    )
+    db.add(chart)
+    db.add(_name_key_row(name, user, animal_id=animal.id))
+    db.flush()
+    return schemas.Animal(
+        **_animal_ref(animal).model_dump(), charts=[schemas.ChartRef(id=chart.id, style=None)]
+    )
+
+
+def add_cut(
+    db: Session, user: User, chart_id: str, name: str, now: datetime | None = None
+) -> schemas.CutDetail:
+    """Add a custom cut to a visible chart, numbered after the chart's highest number."""
+    if repository.chart_with_style(db, user.id, chart_id) is None:
+        raise NotFound("Chart not found")
+    existing = repository.find_duplicate_cut(db, user.id, chart_id, name_key(name))
+    if existing is not None:
+        raise Conflict(
+            "A cut with this name already exists in this chart",
+            existing=ExistingRef(kind="cut", id=existing),
+        )
+    cut = m.Cut(
+        id=str(uuid.uuid4()),
+        chart_id=chart_id,
+        owner_id=user.id,
+        number=repository.next_cut_number(db, chart_id, user.id),
+        name_it=name,
+        name_en=name,
+        has_area=False,
+        created_at=now or utcnow(),
+    )
+    db.add(cut)
+    db.flush()
+    db.add(_name_key_row(name, user, cut_id=cut.id, chart_id=chart_id))
+    db.flush()
+    return get_cut(db, user, cut.id)

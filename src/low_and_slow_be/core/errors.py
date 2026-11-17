@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from http import HTTPStatus
+from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,12 +17,20 @@ class ValidationErrorItem(BaseModel):
     type: str
 
 
+class ExistingRef(BaseModel):
+    """The animal or cut a `409` duplicate collides with."""
+
+    kind: Literal["animal", "cut"]
+    id: str
+
+
 class ProblemDetails(BaseModel):
     type: str = "about:blank"
     title: str
     status: int
     detail: str | None = None
     errors: list[ValidationErrorItem] | None = None
+    existing: ExistingRef | None = None
 
 
 class DomainError(Exception):
@@ -47,12 +56,17 @@ class NotFound(DomainError):
 class Conflict(DomainError):
     status_code = 409
 
+    def __init__(self, detail: str, existing: ExistingRef | None = None) -> None:
+        super().__init__(detail)
+        self.existing = existing
+
 
 def problem_response(
     status: int,
     detail: str | None = None,
     errors: list[ValidationErrorItem] | None = None,
     headers: Mapping[str, str] | None = None,
+    existing: ExistingRef | None = None,
 ) -> JSONResponse:
     # Contract: the be never answers 5xx other than 500 (the proxy owns 502/503/504), and a
     # 500 reveals no internals. Unknown statuses are not representable, so they become 500.
@@ -65,6 +79,7 @@ def problem_response(
         status=status,
         detail=detail,
         errors=errors if status == 422 else None,
+        existing=existing if status == 409 else None,
     )
     return JSONResponse(
         problem.model_dump(mode="json", exclude_none=True),
@@ -77,7 +92,8 @@ def problem_response(
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError):
-        return problem_response(exc.status_code, detail=exc.detail)
+        existing = exc.existing if isinstance(exc, Conflict) else None
+        return problem_response(exc.status_code, detail=exc.detail, existing=existing)
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):
