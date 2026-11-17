@@ -1,0 +1,22 @@
+from fastapi import APIRouter
+
+from low_and_slow_be.catalog import schemas, service
+from low_and_slow_be.core.auth import CurrentUser
+from low_and_slow_be.core.db import SessionDep
+
+catalog_router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+
+@catalog_router.get("/animals", summary="List the animals")
+def list_animals(user: CurrentUser, session: SessionDep) -> list[schemas.Animal]:
+    return service.list_animals(session, user)
+
+
+@catalog_router.get("/charts/{chart_id}", summary="Read a butcher chart with its cuts")
+def get_chart(chart_id: str, user: CurrentUser, session: SessionDep) -> schemas.Chart:
+    return service.get_chart(session, user, chart_id)
+
+
+@catalog_router.get("/cuts/{cut_id}", summary="Read one cut")
+def get_cut(cut_id: str, user: CurrentUser, session: SessionDep) -> schemas.CutDetail:
+    return service.get_cut(session, user, cut_id)
