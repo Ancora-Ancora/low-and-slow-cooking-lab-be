@@ -58,7 +58,7 @@ def test_deleting_a_user_deletes_their_sessions(db_session: DbSession):
 def test_downgrade_one_step_drops_the_tables(db_engine: Engine):
     with db_engine.begin() as conn:
         config = alembic_config(conn)
-        command.downgrade(config, "-1")
+        command.downgrade(config, "06224cfb6d59")  # the revision before the accounts tables
         assert not TABLES & set(inspect(conn).get_table_names())
         command.upgrade(config, "head")
         assert MigrationContext.configure(conn).get_current_revision() == (
