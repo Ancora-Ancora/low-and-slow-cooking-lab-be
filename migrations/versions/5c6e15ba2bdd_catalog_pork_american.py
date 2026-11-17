@@ -66,7 +66,7 @@ CUTS: list[tuple[int, str, str, bool, list[str], list[str]]] = [
         ["baby back ribs", "loin back ribs"],
     ),
     (8, "Filetto", "Tenderloin", True, [], []),
-    (9, "Lombo", "Sirloin", True, [], ["sirloin end", "sirloin roast"]),
+    (9, "Lombo posteriore", "Sirloin", True, [], ["sirloin end", "sirloin roast"]),
     (10, "Costine", "Spareribs", True, ["puntine"], ["spare ribs", "St. Louis style"]),
     (11, "Pancetta", "Belly", True, ["pancia"], ["pork belly", "side"]),
     (12, "Coscia", "Ham", True, ["prosciutto fresco", "cosciotto"], ["fresh ham", "leg"]),

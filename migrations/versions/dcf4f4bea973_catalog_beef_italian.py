@@ -42,7 +42,7 @@ CUTS: list[tuple[int, str, str, bool, list[str], list[str]]] = [
         "Collo",
         "Neck",
         True,
-        ["giogo", "guido", "locena", "rosciale", "modegal", "spinello", "coddu", "sapura; collo"],
+        ["giogo", "guido", "locena", "rosciale", "modegal", "spinello", "coddu", "sapura"],
         [],
     ),
     (
@@ -161,7 +161,8 @@ CUTS: list[tuple[int, str, str, bool, list[str], list[str]]] = [
             "restringitura",
             "costata",
             "corazza",
-            "stecca or fracosta",
+            "stecca",
+            "fracosta",
             "ossette",
         ],
         ["chuck short ribs"],

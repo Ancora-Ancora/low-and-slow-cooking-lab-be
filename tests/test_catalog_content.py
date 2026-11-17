@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from low_and_slow_be.catalog.keys import name_key
 from low_and_slow_be.catalog.models import Animal, ButcheryStyle, Cut, CutSynonym
 
 CHART_COUNTS = {
@@ -48,3 +49,22 @@ def test_punta_di_petto_has_brisket_as_english_synonym(db_session):
 @pytest.mark.parametrize(("chart_id", "count"), list(CHART_COUNTS.items()))
 def test_counts(db_session, chart_id, count):
     assert len(chart_cuts(db_session, chart_id)) == count
+
+
+@pytest.mark.parametrize("chart_id", list(CHART_COUNTS))
+def test_cut_names_are_unique_within_a_chart(db_session, chart_id):
+    seen: dict[str, int] = {}
+    for cut in chart_cuts(db_session, chart_id):
+        for name in (cut.name_it, cut.name_en):
+            key = name_key(name)
+            assert seen.setdefault(key, cut.number) == cut.number, (name, cut.number)
+
+
+@pytest.mark.parametrize("chart_id", list(CHART_COUNTS))
+def test_synonyms_are_single_names(db_session, chart_id):
+    synonyms = db_session.scalars(
+        select(CutSynonym.synonym)
+        .join(Cut, Cut.id == CutSynonym.cut_id)
+        .where(Cut.chart_id == chart_id)
+    ).all()
+    assert not [s for s in synonyms if ";" in s or "," in s or " or " in s]
