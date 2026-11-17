@@ -1,0 +1,3119 @@
+{
+  "charts": [
+    {
+      "animal": "beef",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "beef-american-1",
+          "names": {
+            "en": "Chuck neck",
+            "it": "Collo"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "neck roast"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-2",
+          "names": {
+            "en": "Chuck roll",
+            "it": "Chuck roll"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chuck eye roll",
+              "Denver cut"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-3",
+          "names": {
+            "en": "Top blade",
+            "it": "Copertina di spalla"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "flat iron steak",
+              "top blade steak"
+            ],
+            "it": [
+              "cappello del prete",
+              "copertina"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-4",
+          "names": {
+            "en": "Shoulder clod",
+            "it": "Fesone di spalla"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "arm roast",
+              "clod"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-5",
+          "names": {
+            "en": "Chuck short ribs",
+            "it": "Costine di chuck"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chuck flanken"
+            ],
+            "it": [
+              "costine",
+              "costolette"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-6",
+          "names": {
+            "en": "Brisket",
+            "it": "Brisket"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "flat",
+              "packer brisket",
+              "point"
+            ],
+            "it": [
+              "punta di petto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-7",
+          "names": {
+            "en": "Foreshank",
+            "it": "Geretto anteriore"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "shank cross-cut"
+            ],
+            "it": [
+              "ossobuco",
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-8",
+          "names": {
+            "en": "Rib",
+            "it": "Costata / reale"
+          },
+          "number": 8,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "prime rib",
+              "ribeye roll",
+              "rib roast"
+            ],
+            "it": [
+              "costata"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-9",
+          "names": {
+            "en": "Plate short ribs",
+            "it": "Costine"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "dino ribs",
+              "short ribs"
+            ],
+            "it": [
+              "costolette"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-10",
+          "names": {
+            "en": "Short plate, skirt steak",
+            "it": "Pancia"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "inside skirt",
+              "outside skirt"
+            ],
+            "it": [
+              "lombetti"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-11",
+          "names": {
+            "en": "Strip loin",
+            "it": "Controfiletto"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "Kansas City strip",
+              "New York strip"
+            ],
+            "it": [
+              "roast-beef"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-12",
+          "names": {
+            "en": "Tenderloin",
+            "it": "Filetto"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "filet mignon",
+              "fillet"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-13",
+          "names": {
+            "en": "Top sirloin butt",
+            "it": "Scamone"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "top sirloin"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-14",
+          "names": {
+            "en": "Top sirloin cap",
+            "it": "Codone di scamone"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "coulotte",
+              "picanha",
+              "rump cap"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-15",
+          "names": {
+            "en": "Tri-tip",
+            "it": "Tri-tip"
+          },
+          "number": 15,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "bottom sirloin tri-tip",
+              "triangle"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-16",
+          "names": {
+            "en": "Flank steak",
+            "it": "Bavetta / pancia"
+          },
+          "number": 16,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "flank"
+            ],
+            "it": [
+              "bavetta",
+              "bavetta di pancia"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-17",
+          "names": {
+            "en": "Hanging tender",
+            "it": "Onglet"
+          },
+          "number": 17,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "hanger steak",
+              "onglet",
+              "pillar"
+            ],
+            "it": [
+              "lombatello"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-18",
+          "names": {
+            "en": "Top round",
+            "it": "Fesa interna"
+          },
+          "number": 18,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "inside round"
+            ],
+            "it": [
+              "fesa",
+              "rosa",
+              "scannello"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-19",
+          "names": {
+            "en": "Knuckle",
+            "it": "Noce"
+          },
+          "number": 19,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "sirloin tip"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-20",
+          "names": {
+            "en": "Bottom round, outside flat",
+            "it": "Fesa esterna"
+          },
+          "number": 20,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "gooseneck",
+              "outside round"
+            ],
+            "it": [
+              "sottofesa"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-21",
+          "names": {
+            "en": "Eye of round",
+            "it": "Girello di coscia"
+          },
+          "number": 21,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "eye round"
+            ],
+            "it": [
+              "girello",
+              "magatello"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-american-22",
+          "names": {
+            "en": "Hindshank",
+            "it": "Geretto posteriore"
+          },
+          "number": 22,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "shank cross-cut"
+            ],
+            "it": [
+              "ossobuco",
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-23",
+          "names": {
+            "en": "Tongue",
+            "it": "Lingua"
+          },
+          "number": 23,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "beef tongue"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-24",
+          "names": {
+            "en": "Cheek meat",
+            "it": "Guancia"
+          },
+          "number": 24,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "beef cheeks"
+            ],
+            "it": [
+              "guanciale di manzo"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-25",
+          "names": {
+            "en": "Oxtail",
+            "it": "Coda"
+          },
+          "number": 25,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-26",
+          "names": {
+            "en": "Honeycomb tripe",
+            "it": "Trippa"
+          },
+          "number": 26,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "tripe"
+            ],
+            "it": [
+              "busecca",
+              "cuffia"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-27",
+          "names": {
+            "en": "Liver",
+            "it": "Fegato"
+          },
+          "number": 27,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "beef liver"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-28",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 28,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "beef heart"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-29",
+          "names": {
+            "en": "Kidney",
+            "it": "Rognone"
+          },
+          "number": 29,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "beef kidney"
+            ],
+            "it": [
+              "rene"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-30",
+          "names": {
+            "en": "Sweetbreads",
+            "it": "Animelle"
+          },
+          "number": 30,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-american-31",
+          "names": {
+            "en": "Whole carcass",
+            "it": "Carcassa intera"
+          },
+          "number": 31,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "side"
+            ],
+            "it": [
+              "mezzena"
+            ]
+          }
+        }
+      ],
+      "id": "beef-american",
+      "style": "american"
+    },
+    {
+      "animal": "beef",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "beef-italian-1",
+          "names": {
+            "en": "Neck",
+            "it": "Collo"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "coddu",
+              "giogo",
+              "guido",
+              "locena",
+              "modegal",
+              "rosciale",
+              "sapura",
+              "spinello"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-2",
+          "names": {
+            "en": "Fore-rib steaks",
+            "it": "Braciole"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chuck-eye rib",
+              "fore rib"
+            ],
+            "it": [
+              "bistecche di costa",
+              "braciola di costa",
+              "costa",
+              "costata",
+              "costate",
+              "costole"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-3",
+          "names": {
+            "en": "Top blade",
+            "it": "Copertina"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "flat iron"
+            ],
+            "it": [
+              "cappello del prete",
+              "copertina di sotto",
+              "muscolo di spalla",
+              "paletta",
+              "polpa di spalla",
+              "sorra",
+              "spalla",
+              "zogia"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-4",
+          "names": {
+            "en": "Chuck tender",
+            "it": "Girello di spalla"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "mock tender"
+            ],
+            "it": [
+              "fusello",
+              "lacertiello",
+              "lacertino di spalla",
+              "ovu di spadda",
+              "rollino",
+              "rotondino di spalla",
+              "sbordone",
+              "soppelo"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-5",
+          "names": {
+            "en": "Chuck, under-blade",
+            "it": "Sottospalla"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chuck"
+            ],
+            "it": [
+              "costa della croce",
+              "fondo di schiena",
+              "fracosta",
+              "giogo",
+              "locena",
+              "matam\u00e0",
+              "polso",
+              "reale",
+              "sopracosta",
+              "spinello"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-6",
+          "names": {
+            "en": "Shoulder clod",
+            "it": "Fesone di spalla"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "ciangolino",
+              "cotenotto",
+              "polpa di spalla",
+              "punta di spalla",
+              "scap\u00ecn",
+              "spadda",
+              "spalla"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-7",
+          "names": {
+            "en": "Point-end brisket",
+            "it": "Punta di petto"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "brisket"
+            ],
+            "it": [
+              "petto",
+              "petto grosso"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-8",
+          "names": {
+            "en": "Thin brisket / navel end",
+            "it": "Fiocco"
+          },
+          "number": 8,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "brisket"
+            ],
+            "it": [
+              "petto",
+              "zoia"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-9",
+          "names": {
+            "en": "Foreshank",
+            "it": "Geretto anteriore"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "gamboncello",
+              "muscolo anteriore",
+              "muscolo diritto",
+              "muscolo di spalla",
+              "ossobuco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-10",
+          "names": {
+            "en": "Loin",
+            "it": "Lombata"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "strip loin"
+            ],
+            "it": [
+              "biffo",
+              "controfiletto",
+              "costata",
+              "lai sottile",
+              "lombo",
+              "lonza",
+              "roast-beef",
+              "trinca"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-11",
+          "names": {
+            "en": "Tenderloin",
+            "it": "Filetto"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "fillet"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-12",
+          "names": {
+            "en": "Chuck-rib set",
+            "it": "Taglio reale"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chuck short ribs"
+            ],
+            "it": [
+              "biancostato",
+              "corazza",
+              "costata",
+              "fracosta",
+              "ossette",
+              "restringitura",
+              "spuntature",
+              "stecca"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-13",
+          "names": {
+            "en": "Belly",
+            "it": "Pancia"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "flank",
+              "plate"
+            ],
+            "it": [
+              "falda",
+              "finta cartella",
+              "pancettone",
+              "panzetta",
+              "scalfo",
+              "spezzato",
+              "spuntature di lombo",
+              "tasto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-14",
+          "names": {
+            "en": "Rump",
+            "it": "Scamone"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "top sirloin"
+            ],
+            "it": [
+              "cima",
+              "colarda",
+              "culaccio",
+              "culatello",
+              "fetta",
+              "groppa",
+              "pezza",
+              "sottofilettone",
+              "straculo"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-15",
+          "names": {
+            "en": "Bottom round flat",
+            "it": "Fesa esterna"
+          },
+          "number": 15,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "outside round"
+            ],
+            "it": [
+              "controgirello",
+              "culatta",
+              "dietrocoscia",
+              "fetta di mezzo",
+              "lucertolo",
+              "sottofesa"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-16",
+          "names": {
+            "en": "Eye of round",
+            "it": "Girello di coscia"
+          },
+          "number": 16,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "coscia rotonda",
+              "girello",
+              "lacerto",
+              "lai di fuori",
+              "magatello",
+              "rotondino"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-17",
+          "names": {
+            "en": "Top round",
+            "it": "Fesa interna"
+          },
+          "number": 17,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "inside round"
+            ],
+            "it": [
+              "fesa",
+              "lai de dentro",
+              "natica",
+              "rosa",
+              "scannello",
+              "schenello",
+              "sfasciatura"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-18",
+          "names": {
+            "en": "Knuckle",
+            "it": "Noce"
+          },
+          "number": 18,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "sirloin tip"
+            ],
+            "it": [
+              "bausa",
+              "boccia grande",
+              "bordone",
+              "culatta",
+              "pescetto",
+              "pezza a cannello",
+              "soccoscio"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-19",
+          "names": {
+            "en": "Heel of round",
+            "it": "Pesce"
+          },
+          "number": 19,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "heel"
+            ],
+            "it": [
+              "callo del campanello",
+              "campanello",
+              "gallinella",
+              "muscolo",
+              "muscolo posteriore",
+              "piccione"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "beef-italian-20",
+          "names": {
+            "en": "Hindshank",
+            "it": "Geretto posteriore"
+          },
+          "number": 20,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "gamboncello",
+              "geretto",
+              "giaret",
+              "muscolo posteriore",
+              "ossobuco"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-21",
+          "names": {
+            "en": "Tongue",
+            "it": "Lingua"
+          },
+          "number": 21,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "ox tongue"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-22",
+          "names": {
+            "en": "Cheek",
+            "it": "Guancia"
+          },
+          "number": 22,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "ox cheek"
+            ],
+            "it": [
+              "ganassino",
+              "guanciale"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-23",
+          "names": {
+            "en": "Oxtail",
+            "it": "Coda"
+          },
+          "number": 23,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-24",
+          "names": {
+            "en": "Tripe",
+            "it": "Trippa"
+          },
+          "number": 24,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "busecca",
+              "centopelli",
+              "cuffia",
+              "lampredotto"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-25",
+          "names": {
+            "en": "Liver",
+            "it": "Fegato"
+          },
+          "number": 25,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-26",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 26,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-27",
+          "names": {
+            "en": "Kidney",
+            "it": "Rognone"
+          },
+          "number": 27,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-28",
+          "names": {
+            "en": "Sweetbreads",
+            "it": "Animelle"
+          },
+          "number": 28,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "beef-italian-29",
+          "names": {
+            "en": "Whole animal",
+            "it": "Mezzena / bovino intero"
+          },
+          "number": 29,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "carcass",
+              "side"
+            ],
+            "it": [
+              "mezzena",
+              "quarto anteriore",
+              "quarto posteriore"
+            ]
+          }
+        }
+      ],
+      "id": "beef-italian",
+      "style": "italian"
+    },
+    {
+      "animal": "chicken",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "chicken-american-1",
+          "names": {
+            "en": "Neck",
+            "it": "Collo"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-american-2",
+          "names": {
+            "en": "Breast",
+            "it": "Petto"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "breast fillet",
+              "split breast"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-american-3",
+          "names": {
+            "en": "Wing drummette",
+            "it": "Ala superiore"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "drumette"
+            ],
+            "it": [
+              "aletta"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-american-4",
+          "names": {
+            "en": "Wing portion",
+            "it": "Ala punta e centrale"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "tip",
+              "wingette",
+              "wing flat"
+            ],
+            "it": [
+              "aletta"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-american-5",
+          "names": {
+            "en": "Back",
+            "it": "Schiena"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "carcassa",
+              "dorso"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-american-6",
+          "names": {
+            "en": "Thigh",
+            "it": "Sovracoscia"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-american-7",
+          "names": {
+            "en": "Drumstick",
+            "it": "Fuso"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "leg"
+            ],
+            "it": [
+              "fusello"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-8",
+          "names": {
+            "en": "Leg quarter",
+            "it": "Coscia"
+          },
+          "number": 8,
+          "parts": [
+            "chicken-american-6",
+            "chicken-american-7"
+          ],
+          "synonyms": {
+            "en": [
+              "chicken leg",
+              "whole leg"
+            ],
+            "it": [
+              "coscia di pollo",
+              "coscia intera"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-9",
+          "names": {
+            "en": "Whole wing",
+            "it": "Ala intera"
+          },
+          "number": 9,
+          "parts": [
+            "chicken-american-3",
+            "chicken-american-4"
+          ],
+          "synonyms": {
+            "en": [
+              "wing"
+            ],
+            "it": [
+              "ala",
+              "ali"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-10",
+          "names": {
+            "en": "Half chicken",
+            "it": "Mezzo pollo"
+          },
+          "number": 10,
+          "parts": [
+            "chicken-american-1",
+            "chicken-american-2",
+            "chicken-american-3",
+            "chicken-american-4",
+            "chicken-american-5",
+            "chicken-american-6",
+            "chicken-american-7"
+          ],
+          "synonyms": {
+            "en": [
+              "half broiler",
+              "split chicken"
+            ],
+            "it": [
+              "met\u00e0 pollo"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-11",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-12",
+          "names": {
+            "en": "Gizzard",
+            "it": "Ventriglio"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "durello",
+              "magone"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-13",
+          "names": {
+            "en": "Liver",
+            "it": "Fegatini"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chicken liver"
+            ],
+            "it": [
+              "fegato"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-american-14",
+          "names": {
+            "en": "Whole chicken",
+            "it": "Pollo intero"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "broiler",
+              "fryer",
+              "whole bird"
+            ],
+            "it": [
+              "pollo"
+            ]
+          }
+        }
+      ],
+      "id": "chicken-american",
+      "style": "american"
+    },
+    {
+      "animal": "chicken",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "chicken-italian-1",
+          "names": {
+            "en": "Neck",
+            "it": "Collo"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-italian-2",
+          "names": {
+            "en": "Breast",
+            "it": "Petto"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "filetto di petto",
+              "petto con osso",
+              "petto disossato"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-italian-3",
+          "names": {
+            "en": "Wing",
+            "it": "Ala"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "aletta",
+              "ali"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-italian-4",
+          "names": {
+            "en": "Back",
+            "it": "Schiena"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "frame"
+            ],
+            "it": [
+              "busto",
+              "carcassa",
+              "dorso"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-italian-5",
+          "names": {
+            "en": "Thigh",
+            "it": "Sovraccoscia"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "sovracoscia"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "chicken-italian-6",
+          "names": {
+            "en": "Drumstick",
+            "it": "Fuso"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "fusello"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-7",
+          "names": {
+            "en": "Leg",
+            "it": "Coscia"
+          },
+          "number": 7,
+          "parts": [
+            "chicken-italian-5",
+            "chicken-italian-6"
+          ],
+          "synonyms": {
+            "en": [
+              "chicken leg",
+              "whole leg"
+            ],
+            "it": [
+              "coscia di pollo",
+              "coscia intera"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-8",
+          "names": {
+            "en": "Half chicken",
+            "it": "Mezzo pollo"
+          },
+          "number": 8,
+          "parts": [
+            "chicken-italian-1",
+            "chicken-italian-2",
+            "chicken-italian-3",
+            "chicken-italian-4",
+            "chicken-italian-5",
+            "chicken-italian-6"
+          ],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "met\u00e0 pollo"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-9",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-10",
+          "names": {
+            "en": "Gizzard",
+            "it": "Ventriglio"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "durello",
+              "magone"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-11",
+          "names": {
+            "en": "Liver",
+            "it": "Fegato"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "fegatini"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-12",
+          "names": {
+            "en": "Feet",
+            "it": "Zampe"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chicken feet",
+              "paws"
+            ],
+            "it": [
+              "zampette"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "chicken-italian-13",
+          "names": {
+            "en": "Whole chicken",
+            "it": "Pollo intero"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "pollo"
+            ]
+          }
+        }
+      ],
+      "id": "chicken-italian",
+      "style": "italian"
+    },
+    {
+      "animal": "lamb",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "lamb-american-1",
+          "names": {
+            "en": "Neck",
+            "it": "Collo"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "neck slices"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-2",
+          "names": {
+            "en": "Square-cut shoulder",
+            "it": "Spalla"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "arm",
+              "blade",
+              "shoulder"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-3",
+          "names": {
+            "en": "Breast",
+            "it": "Petto"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "riblets"
+            ],
+            "it": [
+              "punta di petto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-4",
+          "names": {
+            "en": "Foreshank",
+            "it": "Stinco anteriore"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-5",
+          "names": {
+            "en": "Rack",
+            "it": "Carr\u00e9"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "hotel rack",
+              "rack of lamb",
+              "rib chops"
+            ],
+            "it": [
+              "costolette"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-6",
+          "names": {
+            "en": "Loin",
+            "it": "Sella"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "loin chops",
+              "saddle"
+            ],
+            "it": [
+              "lombata",
+              "nodino"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-7",
+          "names": {
+            "en": "Flank",
+            "it": "Pancia"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "fianco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-8",
+          "names": {
+            "en": "Sirloin",
+            "it": "Sottofiletto / sella posteriore"
+          },
+          "number": 8,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "sirloin chops"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-9",
+          "names": {
+            "en": "Leg",
+            "it": "Cosciotto"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "leg of lamb"
+            ],
+            "it": [
+              "coscio"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-american-10",
+          "names": {
+            "en": "Hindshank",
+            "it": "Stinco posteriore"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "shank"
+            ],
+            "it": [
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-11",
+          "names": {
+            "en": "Tongue",
+            "it": "Lingua"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-12",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-13",
+          "names": {
+            "en": "Liver",
+            "it": "Fegato"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-14",
+          "names": {
+            "en": "Kidney",
+            "it": "Rognone"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "rognoni"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-15",
+          "names": {
+            "en": "Sweetbreads",
+            "it": "Animelle"
+          },
+          "number": 15,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-16",
+          "names": {
+            "en": "Testicles",
+            "it": "Testicoli"
+          },
+          "number": 16,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "lamb fries"
+            ],
+            "it": [
+              "granelli"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-american-17",
+          "names": {
+            "en": "Whole carcass",
+            "it": "Agnello intero"
+          },
+          "number": 17,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "whole lamb"
+            ],
+            "it": [
+              "carcassa"
+            ]
+          }
+        }
+      ],
+      "id": "lamb-american",
+      "style": "american"
+    },
+    {
+      "animal": "lamb",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "lamb-italian-1",
+          "names": {
+            "en": "Neck",
+            "it": "Collo"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "colletto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-2",
+          "names": {
+            "en": "Shoulder",
+            "it": "Spalla"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-3",
+          "names": {
+            "en": "Breast",
+            "it": "Petto"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "costine",
+              "punta di petto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-4",
+          "names": {
+            "en": "Foreshank",
+            "it": "Stinco anteriore"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-5",
+          "names": {
+            "en": "Rack",
+            "it": "Costolette"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chops"
+            ],
+            "it": [
+              "carr\u00e9",
+              "scottadito"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-6",
+          "names": {
+            "en": "Saddle",
+            "it": "Sella"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "loin"
+            ],
+            "it": [
+              "lombata",
+              "lombo"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-7",
+          "names": {
+            "en": "Belly",
+            "it": "Pancia"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "flank"
+            ],
+            "it": [
+              "fianco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-8",
+          "names": {
+            "en": "Leg",
+            "it": "Coscio"
+          },
+          "number": 8,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "cosciotto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "lamb-italian-9",
+          "names": {
+            "en": "Hind shank",
+            "it": "Stinco posteriore"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "hindshank"
+            ],
+            "it": [
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-italian-10",
+          "names": {
+            "en": "Head",
+            "it": "Testa"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "capoccia"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-italian-11",
+          "names": {
+            "en": "Pluck",
+            "it": "Coratella"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "corata"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-italian-12",
+          "names": {
+            "en": "Sweetbreads",
+            "it": "Animelle"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-italian-13",
+          "names": {
+            "en": "Kidneys",
+            "it": "Rognoni"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "kidney"
+            ],
+            "it": [
+              "rognone"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "lamb-italian-14",
+          "names": {
+            "en": "Whole lamb",
+            "it": "Agnello intero"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "abbacchio",
+              "mezzena"
+            ]
+          }
+        }
+      ],
+      "id": "lamb-italian",
+      "style": "italian"
+    },
+    {
+      "animal": "pork",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "pork-american-1",
+          "names": {
+            "en": "Jowl",
+            "it": "Guanciale"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "gola"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-2",
+          "names": {
+            "en": "Boston butt",
+            "it": "Coppa / capocollo"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "blade",
+              "pork butt",
+              "shoulder butt"
+            ],
+            "it": [
+              "capocollo",
+              "coppa"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-3",
+          "names": {
+            "en": "Picnic shoulder",
+            "it": "Spalla"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "picnic",
+              "picnic ham"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-4",
+          "names": {
+            "en": "Front hock",
+            "it": "Stinco anteriore"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "shoulder hock"
+            ],
+            "it": [
+              "garretto",
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-5",
+          "names": {
+            "en": "Front foot",
+            "it": "Zampetto anteriore"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "front trotter"
+            ],
+            "it": [
+              "piedino",
+              "zampino"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-6",
+          "names": {
+            "en": "Loin",
+            "it": "Lombo"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "center-cut loin",
+              "chops",
+              "loin roast"
+            ],
+            "it": [
+              "arista",
+              "carr\u00e9",
+              "lonza"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-7",
+          "names": {
+            "en": "Back ribs",
+            "it": "Costine di lombo"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "baby back ribs",
+              "loin back ribs"
+            ],
+            "it": [
+              "costine",
+              "puntine"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-8",
+          "names": {
+            "en": "Tenderloin",
+            "it": "Filetto"
+          },
+          "number": 8,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-9",
+          "names": {
+            "en": "Sirloin",
+            "it": "Lombo posteriore"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "sirloin end",
+              "sirloin roast"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-10",
+          "names": {
+            "en": "Spareribs",
+            "it": "Costine"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "spare ribs",
+              "St. Louis style"
+            ],
+            "it": [
+              "puntine"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-11",
+          "names": {
+            "en": "Belly",
+            "it": "Pancetta"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "pork belly",
+              "side"
+            ],
+            "it": [
+              "pancia"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-12",
+          "names": {
+            "en": "Ham",
+            "it": "Coscia"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "fresh ham",
+              "leg"
+            ],
+            "it": [
+              "cosciotto",
+              "prosciutto fresco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-13",
+          "names": {
+            "en": "Hind hock",
+            "it": "Stinco posteriore"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "ham hock",
+              "leg hock"
+            ],
+            "it": [
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-american-14",
+          "names": {
+            "en": "Hind foot",
+            "it": "Zampetto posteriore"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "hind trotter"
+            ],
+            "it": [
+              "piedino"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-15",
+          "names": {
+            "en": "Cheek meat",
+            "it": "Guancia"
+          },
+          "number": 15,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "pork cheeks"
+            ],
+            "it": [
+              "guanciale"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-16",
+          "names": {
+            "en": "Snout",
+            "it": "Musetto"
+          },
+          "number": 16,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "grugno"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-17",
+          "names": {
+            "en": "Ear",
+            "it": "Orecchio"
+          },
+          "number": 17,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "pig ear"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-18",
+          "names": {
+            "en": "Tongue",
+            "it": "Lingua"
+          },
+          "number": 18,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-19",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 19,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-20",
+          "names": {
+            "en": "Liver",
+            "it": "Fegato"
+          },
+          "number": 20,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-21",
+          "names": {
+            "en": "Kidney",
+            "it": "Rognone"
+          },
+          "number": 21,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-22",
+          "names": {
+            "en": "Chitterlings",
+            "it": "Budella"
+          },
+          "number": 22,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "chitlins"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-23",
+          "names": {
+            "en": "Stomach",
+            "it": "Stomaco"
+          },
+          "number": 23,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "maws"
+            ],
+            "it": [
+              "trippa di maiale"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-24",
+          "names": {
+            "en": "Tail",
+            "it": "Coda"
+          },
+          "number": 24,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "pig tail"
+            ],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-25",
+          "names": {
+            "en": "Skin",
+            "it": "Cotenna"
+          },
+          "number": 25,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "pork rind"
+            ],
+            "it": [
+              "cotica"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-26",
+          "names": {
+            "en": "Caul fat",
+            "it": "Rete"
+          },
+          "number": 26,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "caul"
+            ],
+            "it": [
+              "omento"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-american-27",
+          "names": {
+            "en": "Whole roasting pig",
+            "it": "Maialino intero"
+          },
+          "number": 27,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "whole hog"
+            ],
+            "it": [
+              "maialino da latte",
+              "porchetta"
+            ]
+          }
+        }
+      ],
+      "id": "pork-american",
+      "style": "american"
+    },
+    {
+      "animal": "pork",
+      "cuts": [
+        {
+          "has_area": true,
+          "id": "pork-italian-1",
+          "names": {
+            "en": "Jowl",
+            "it": "Guanciale"
+          },
+          "number": 1,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "pork cheek"
+            ],
+            "it": [
+              "barbozza",
+              "gola"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-2",
+          "names": {
+            "en": "Neck",
+            "it": "Coppa"
+          },
+          "number": 2,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "coppa"
+            ],
+            "it": [
+              "capocollo",
+              "collo",
+              "locena",
+              "lonza",
+              "scamerita"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-3",
+          "names": {
+            "en": "Shoulder",
+            "it": "Spalla"
+          },
+          "number": 3,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "spalla disossata"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-4",
+          "names": {
+            "en": "Front shank",
+            "it": "Stinco anteriore"
+          },
+          "number": 4,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "front hock"
+            ],
+            "it": [
+              "garretto",
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-5",
+          "names": {
+            "en": "Front foot",
+            "it": "Zampetto anteriore"
+          },
+          "number": 5,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "front trotter"
+            ],
+            "it": [
+              "piedi anteriori",
+              "piedino"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-6",
+          "names": {
+            "en": "Back fat",
+            "it": "Lardo"
+          },
+          "number": 6,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "fatback"
+            ],
+            "it": [
+              "lardo dorsale"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-7",
+          "names": {
+            "en": "Rack",
+            "it": "Carr\u00e9"
+          },
+          "number": 7,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "bone-in loin",
+              "rib chops"
+            ],
+            "it": [
+              "arista",
+              "braciole",
+              "costolette",
+              "lonza"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-8",
+          "names": {
+            "en": "Loin",
+            "it": "Lombo"
+          },
+          "number": 8,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "lombata",
+              "lombo taglio Bologna",
+              "lombo taglio Padova",
+              "lonza"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-9",
+          "names": {
+            "en": "Tenderloin",
+            "it": "Filetto"
+          },
+          "number": 9,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "filetto di maiale"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-10",
+          "names": {
+            "en": "Spare ribs",
+            "it": "Costine"
+          },
+          "number": 10,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "spareribs"
+            ],
+            "it": [
+              "puntine",
+              "spuntature"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-11",
+          "names": {
+            "en": "Belly",
+            "it": "Pancetta"
+          },
+          "number": 11,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "pancettone",
+              "pancia"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-12",
+          "names": {
+            "en": "Leg",
+            "it": "Coscia"
+          },
+          "number": 12,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "fresh ham"
+            ],
+            "it": [
+              "coscia fresca",
+              "cosciotto",
+              "prosciutto"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-13",
+          "names": {
+            "en": "Hind shank",
+            "it": "Stinco posteriore"
+          },
+          "number": 13,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "ham hock"
+            ],
+            "it": [
+              "stinco"
+            ]
+          }
+        },
+        {
+          "has_area": true,
+          "id": "pork-italian-14",
+          "names": {
+            "en": "Hind foot",
+            "it": "Zampetto posteriore"
+          },
+          "number": 14,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "hind trotter"
+            ],
+            "it": [
+              "piedino",
+              "zampa"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-15",
+          "names": {
+            "en": "Snout",
+            "it": "Musetto"
+          },
+          "number": 15,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "grugno",
+              "muso"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-16",
+          "names": {
+            "en": "Ear",
+            "it": "Orecchio"
+          },
+          "number": 16,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "orecchie"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-17",
+          "names": {
+            "en": "Tongue",
+            "it": "Lingua"
+          },
+          "number": 17,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-18",
+          "names": {
+            "en": "Heart",
+            "it": "Cuore"
+          },
+          "number": 18,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-19",
+          "names": {
+            "en": "Liver",
+            "it": "Fegato"
+          },
+          "number": 19,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "fegatelli"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-20",
+          "names": {
+            "en": "Kidney",
+            "it": "Rognone"
+          },
+          "number": 20,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": [
+              "rognoncino"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-21",
+          "names": {
+            "en": "Tail",
+            "it": "Coda"
+          },
+          "number": 21,
+          "parts": [],
+          "synonyms": {
+            "en": [],
+            "it": []
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-22",
+          "names": {
+            "en": "Skin",
+            "it": "Cotenna"
+          },
+          "number": 22,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "rind"
+            ],
+            "it": [
+              "cotica"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-23",
+          "names": {
+            "en": "Caul fat",
+            "it": "Rete"
+          },
+          "number": 23,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "caul"
+            ],
+            "it": [
+              "omento"
+            ]
+          }
+        },
+        {
+          "has_area": false,
+          "id": "pork-italian-24",
+          "names": {
+            "en": "Whole piglet",
+            "it": "Maialino intero"
+          },
+          "number": 24,
+          "parts": [],
+          "synonyms": {
+            "en": [
+              "suckling pig",
+              "whole pig"
+            ],
+            "it": [
+              "maialino da latte",
+              "porchetta"
+            ]
+          }
+        }
+      ],
+      "id": "pork-italian",
+      "style": "italian"
+    }
+  ]
+}

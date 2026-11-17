@@ -48,6 +48,7 @@ docker compose up -d                                           # PostgreSQL (run
 uv run alembic upgrade head                                    # apply migrations to the dev database
 uv run alembic revision --autogenerate -m "..."                # new migration (review it, then commit)
 uv run python -m low_and_slow_be.export_openapi                # re-export openapi.json (after any API change)
+uv run python -m low_and_slow_be.catalog.export                # re-export catalog.json (reads DATABASE_URL; run against a database migrated to head)
 uv run oidc-provider-mock --port 9400                          # mock sign-in provider for local development
 uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
@@ -58,4 +59,5 @@ uv run ruff format                                             # format (--check
 
 - Never return `502`, `503` or `504` from the be: those statuses are reserved for the proxy in front of it (FE↔BE contract).
 - Any API change re-exports `openapi.json` (`uv run python -m low_and_slow_be.export_openapi`) in the same commit; `tests/test_openapi_snapshot.py` fails until you do.
+- A catalog data migration re-exports `catalog.json` (`uv run python -m low_and_slow_be.catalog.export`, against a database migrated to head) in the same commit; `tests/test_catalog_export.py` fails until you do.
 - Everything written to the repo (code, comments, commits) is in English.
