@@ -82,6 +82,30 @@ def get_cut(db: Session, user: User, cut_id: str) -> schemas.CutDetail:
     )
 
 
+def search(db: Session, user: User, q: str) -> schemas.SearchResult:
+    """Animals and cuts whose name or synonym contains `q` (trimmed, 1..60 characters)."""
+    skey = search_key(q)
+    animals = repository.search_animals(db, user.id, skey)
+    cut_rows = repository.search_cuts(db, user.id, skey)
+    cuts = {c.id: c for c in _cuts(db, cut_rows)}
+    chart_ids = {r.chart_id for r in cut_rows}
+    charts = {
+        chart.id: schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style))
+        for chart_id in chart_ids
+        if (found := repository.chart_with_style(db, user.id, chart_id))
+        for chart, animal, style in [found]
+    }
+    return schemas.SearchResult(
+        exact=repository.has_exact_name(db, user.id, name_key(q)),
+        animals=[_animal_ref(a) for a in animals],
+        cuts=[
+            schemas.CutDetail(**cuts[r.id].model_dump(), chart=charts[r.chart_id])
+            for r in cut_rows
+            if r.chart_id in charts
+        ],
+    )
+
+
 def _name_key_row(name: str, user: User, **target: str) -> m.NameKey:
     return m.NameKey(
         **target, owner_id=user.id, name_key=name_key(name), search_key=search_key(name)

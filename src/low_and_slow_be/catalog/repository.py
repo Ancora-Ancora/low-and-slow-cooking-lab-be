@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -155,3 +155,59 @@ def next_cut_number(db: Session, chart_id: str, user_id: uuid.UUID) -> int:
         .returning(CustomCutCounter.last_number)
     )
     return db.execute(stmt).scalar_one()
+
+
+SEARCH_LIMIT = 20
+
+
+def like_pattern(text: str) -> str:
+    """A contains-pattern for `text` with LIKE wildcards escaped (escape character: backslash)."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def search_animals(db: Session, user_id: uuid.UUID, skey: str) -> list[Animal]:
+    """Visible animals with a matching name key, catalog order then name (custom last)."""
+    match = exists().where(
+        NameKey.animal_id == Animal.id,
+        visible(NameKey, user_id),
+        NameKey.search_key.like(like_pattern(skey), escape="\\"),
+    )
+    stmt = (
+        select(Animal)
+        .where(visible(Animal, user_id), match)
+        .order_by(Animal.position.asc().nulls_last(), Animal.name_it, Animal.id)
+        .limit(SEARCH_LIMIT)
+    )
+    return list(db.scalars(stmt))
+
+
+def search_cuts(db: Session, user_id: uuid.UUID, skey: str) -> list[Cut]:
+    """Visible cuts with a matching name key: by animal, chart, number."""
+    match = exists().where(
+        NameKey.cut_id == Cut.id,
+        visible(NameKey, user_id),
+        NameKey.search_key.like(like_pattern(skey), escape="\\"),
+    )
+    stmt = (
+        select(Cut)
+        .join(ButcherChart, Cut.chart_id == ButcherChart.id)
+        .join(Animal, ButcherChart.animal_id == Animal.id)
+        .where(visible(Cut, user_id), visible(ButcherChart, user_id), visible(Animal, user_id))
+        .where(match)
+        .order_by(
+            Animal.position.asc().nulls_last(),
+            Animal.created_at,
+            Animal.id,
+            Cut.chart_id,
+            Cut.number,
+            Cut.id,
+        )
+        .limit(SEARCH_LIMIT)
+    )
+    return list(db.scalars(stmt))
+
+
+def has_exact_name(db: Session, user_id: uuid.UUID, key: str) -> bool:
+    """Whether any visible name or synonym has the duplicate-rule key `key`."""
+    return db.scalar(select(exists().where(NameKey.name_key == key, visible(NameKey, user_id))))

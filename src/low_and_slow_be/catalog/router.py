@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
+from pydantic import AfterValidator
 
 from low_and_slow_be.catalog import schemas, service
 from low_and_slow_be.core.auth import CurrentUser
@@ -8,6 +9,16 @@ from low_and_slow_be.core.clock import Clock, get_clock
 from low_and_slow_be.core.db import SessionDep
 
 catalog_router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+
+def _trimmed_query(value: str) -> str:
+    value = value.strip()
+    if not 1 <= len(value) <= 60:
+        raise ValueError("q must be 1 to 60 characters long")
+    return value
+
+
+SearchQuery = Annotated[str, Query(), AfterValidator(_trimmed_query)]
 
 ClockDep = Annotated[Clock, Depends(get_clock)]
 
@@ -25,6 +36,11 @@ def get_chart(chart_id: str, user: CurrentUser, session: SessionDep) -> schemas.
 @catalog_router.get("/cuts/{cut_id}", summary="Read one cut")
 def get_cut(cut_id: str, user: CurrentUser, session: SessionDep) -> schemas.CutDetail:
     return service.get_cut(session, user, cut_id)
+
+
+@catalog_router.get("/search", summary="Search animals and cuts by name or synonym")
+def search(q: SearchQuery, user: CurrentUser, session: SessionDep) -> schemas.SearchResult:
+    return service.search(session, user, q)
 
 
 @catalog_router.post("/animals", status_code=201, summary="Add a custom animal")

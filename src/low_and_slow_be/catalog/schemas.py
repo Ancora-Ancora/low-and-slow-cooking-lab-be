@@ -68,3 +68,9 @@ class NameIn(BaseModel):
         if not 1 <= len(value) <= 60:
             raise ValueError("name must be 1 to 60 characters long")
         return value
+
+
+class SearchResult(BaseModel):
+    exact: bool
+    animals: list[AnimalRef]
+    cuts: list[CutDetail]
