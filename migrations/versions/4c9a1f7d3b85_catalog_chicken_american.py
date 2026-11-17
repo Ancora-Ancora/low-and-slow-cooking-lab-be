@@ -57,7 +57,7 @@ CUTS: list[tuple[int, str, str, bool, list[str], list[str]]] = [
     (11, "Cuore", "Heart", False, [], []),
     (12, "Ventriglio", "Gizzard", False, ["durello", "magone"], []),
     (13, "Fegatini", "Liver", False, ["fegato"], ["chicken liver"]),
-    (14, "Pollo intero", "Whole chicken", False, [], ["whole bird", "broiler", "fryer"]),
+    (14, "Pollo intero", "Whole chicken", False, ["pollo"], ["whole bird", "broiler", "fryer"]),
 ]
 
 # Composite cuts: (number, [numbers of the parts]). A composite has no area of its own.

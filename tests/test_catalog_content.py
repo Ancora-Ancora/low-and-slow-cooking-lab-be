@@ -163,3 +163,12 @@ def test_catalog_after_migrating_empty_database(db_engine: Engine):
         with Session(bind=conn) as session:
             charts = set(session.scalars(select(ButcherChart.id)))
     assert charts == set(CHART_COUNTS)
+
+
+@pytest.mark.parametrize("chart_id", ["chicken-italian", "chicken-american"])
+def test_whole_chicken_has_pollo_synonym(db_session, chart_id):
+    last = chart_cuts(db_session, chart_id)[-1]
+    synonyms = db_session.scalars(
+        select(CutSynonym.synonym).where(CutSynonym.cut_id == last.id, CutSynonym.language == "it")
+    ).all()
+    assert "pollo" in synonyms
