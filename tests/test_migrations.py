@@ -119,4 +119,5 @@ def test_cli_upgrade_reports_applied_revisions(db_engine: Engine):
     _alembic_cli("downgrade", "base")
     result = _alembic_cli("upgrade", "head")
     head = ScriptDirectory.from_config(Config(str(BE_ROOT / "alembic.ini"))).get_current_head()
-    assert f"Running upgrade  -> {head}" in result.stderr
+    assert "Running upgrade  -> " in result.stderr
+    assert f" -> {head}, " in result.stderr
