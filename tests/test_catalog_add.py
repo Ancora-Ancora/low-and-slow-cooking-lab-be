@@ -233,3 +233,10 @@ def test_nul_in_search_and_path_ids_is_422(client: TestClient, db_session: DbSes
     assert client.patch("/api/catalog/animals/a%00b", json={"name": "x"}).status_code == 422
     assert client.delete("/api/catalog/cuts/a%00b").status_code == 422
     assert client.post("/api/catalog/charts/a%00b/cuts", json={"name": "x"}).status_code == 422
+
+
+def test_duplicate_tie_break_prefers_lowest_cut_number(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    response = add_cut(client, "beef-italian", "fracosta")
+    assert response.status_code == 409
+    assert response.json()["existing"]["id"] == "beef-italian-5"

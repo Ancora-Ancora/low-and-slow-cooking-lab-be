@@ -114,8 +114,11 @@ def find_duplicate_animal(
     )
     if exclude_id is not None:
         stmt = stmt.where(NameKey.animal_id != exclude_id)
+    stmt = stmt.join(Animal, Animal.id == NameKey.animal_id)
     return db.scalars(
-        stmt.order_by(NameKey.owner_id.is_not(None), NameKey.animal_id).limit(1)
+        stmt.order_by(
+            NameKey.owner_id.is_not(None), Animal.position.asc().nulls_last(), NameKey.animal_id
+        ).limit(1)
     ).first()
 
 
@@ -131,7 +134,10 @@ def find_duplicate_cut(
     )
     if exclude_id is not None:
         stmt = stmt.where(NameKey.cut_id != exclude_id)
-    return db.scalars(stmt.order_by(NameKey.owner_id.is_not(None), NameKey.cut_id).limit(1)).first()
+    stmt = stmt.join(Cut, Cut.id == NameKey.cut_id)
+    return db.scalars(
+        stmt.order_by(NameKey.owner_id.is_not(None), Cut.number, NameKey.cut_id).limit(1)
+    ).first()
 
 
 def next_cut_number(db: Session, chart_id: str, user_id: uuid.UUID) -> int:
