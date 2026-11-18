@@ -85,6 +85,8 @@ def get_cut(db: Session, user: User, cut_id: str) -> schemas.CutDetail:
 def search(db: Session, user: User, q: str) -> schemas.SearchResult:
     """Animals and cuts whose name or synonym contains `q` (trimmed, 1..60 characters)."""
     skey = search_key(q)
+    if not skey:  # only combining marks: LIKE '%%' would match everything
+        return schemas.SearchResult(exact=False, animals=[], cuts=[])
     animals = repository.search_animals(db, user.id, skey)
     cut_rows = repository.search_cuts(db, user.id, skey)
     cuts = {c.id: c for c in _cuts(db, cut_rows)}

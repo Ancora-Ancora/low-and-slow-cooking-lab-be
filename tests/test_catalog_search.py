@@ -114,3 +114,9 @@ def test_search_rejects_bad_length(client: TestClient, db_session: DbSession):
     assert client.get(SEARCH).status_code == 422
     assert client.get(SEARCH, params={"q": "x" * 60}).status_code == 200
     assert client.get(SEARCH, params={"q": "  " + "x" * 60 + "  "}).status_code == 200
+
+
+def test_search_of_only_combining_marks_finds_nothing(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    body = client.get(SEARCH, params={"q": "́"}).json()
+    assert body == {"exact": False, "animals": [], "cuts": []}
