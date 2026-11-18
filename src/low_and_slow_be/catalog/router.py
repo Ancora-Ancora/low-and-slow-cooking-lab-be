@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import AfterValidator
 
 from low_and_slow_be.catalog import schemas, service
@@ -15,8 +15,15 @@ def _trimmed_query(value: str) -> str:
     value = value.strip()
     if not 1 <= len(value) <= 60:
         raise ValueError("q must be 1 to 60 characters long")
+    if schemas.has_control_char(value):
+        raise ValueError("q must not contain control characters")
     return value
 
+
+ID_PATTERN = r"^[A-Za-z0-9-]{1,64}$"
+ChartId = Annotated[str, Path(pattern=ID_PATTERN)]
+CutId = Annotated[str, Path(pattern=ID_PATTERN)]
+AnimalId = Annotated[str, Path(pattern=ID_PATTERN)]
 
 SearchQuery = Annotated[str, Query(), AfterValidator(_trimmed_query)]
 
@@ -29,12 +36,12 @@ def list_animals(user: CurrentUser, session: SessionDep) -> list[schemas.Animal]
 
 
 @catalog_router.get("/charts/{chart_id}", summary="Read a butcher chart with its cuts")
-def get_chart(chart_id: str, user: CurrentUser, session: SessionDep) -> schemas.Chart:
+def get_chart(chart_id: ChartId, user: CurrentUser, session: SessionDep) -> schemas.Chart:
     return service.get_chart(session, user, chart_id)
 
 
 @catalog_router.get("/cuts/{cut_id}", summary="Read one cut")
-def get_cut(cut_id: str, user: CurrentUser, session: SessionDep) -> schemas.CutDetail:
+def get_cut(cut_id: CutId, user: CurrentUser, session: SessionDep) -> schemas.CutDetail:
     return service.get_cut(session, user, cut_id)
 
 
@@ -54,30 +61,30 @@ def add_animal(
     "/charts/{chart_id}/cuts", status_code=201, summary="Add a custom cut to a butcher chart"
 )
 def add_cut(
-    chart_id: str, body: schemas.NameIn, user: CurrentUser, session: SessionDep, clock: ClockDep
+    chart_id: ChartId, body: schemas.NameIn, user: CurrentUser, session: SessionDep, clock: ClockDep
 ) -> schemas.CutDetail:
     return service.add_cut(session, user, chart_id, body.name, now=clock())
 
 
 @catalog_router.patch("/animals/{animal_id}", summary="Rename a custom animal")
 def rename_animal(
-    animal_id: str, body: schemas.NameIn, user: CurrentUser, session: SessionDep
+    animal_id: AnimalId, body: schemas.NameIn, user: CurrentUser, session: SessionDep
 ) -> schemas.Animal:
     return service.rename_animal(session, user, animal_id, body.name)
 
 
 @catalog_router.delete("/animals/{animal_id}", status_code=204, summary="Delete a custom animal")
-def delete_animal(animal_id: str, user: CurrentUser, session: SessionDep) -> None:
+def delete_animal(animal_id: AnimalId, user: CurrentUser, session: SessionDep) -> None:
     service.delete_animal(session, user, animal_id)
 
 
 @catalog_router.patch("/cuts/{cut_id}", summary="Rename a custom cut")
 def rename_cut(
-    cut_id: str, body: schemas.NameIn, user: CurrentUser, session: SessionDep
+    cut_id: CutId, body: schemas.NameIn, user: CurrentUser, session: SessionDep
 ) -> schemas.CutDetail:
     return service.rename_cut(session, user, cut_id, body.name)
 
 
 @catalog_router.delete("/cuts/{cut_id}", status_code=204, summary="Delete a custom cut")
-def delete_cut(cut_id: str, user: CurrentUser, session: SessionDep) -> None:
+def delete_cut(cut_id: CutId, user: CurrentUser, session: SessionDep) -> None:
     service.delete_cut(session, user, cut_id)

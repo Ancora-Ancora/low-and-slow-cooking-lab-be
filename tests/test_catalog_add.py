@@ -216,3 +216,20 @@ def test_concurrent_adds_get_different_numbers(db_engine: Engine):
         with DbSession(db_engine) as cleanup:
             cleanup.execute(delete(User).where(User.id == user_id))
             cleanup.commit()
+
+
+def test_nul_in_names_is_422(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    assert add_animal(client, "a\u0000b").status_code == 422
+    assert add_cut(client, "beef-american", "a\u0000b").status_code == 422
+    assert add_animal(client, "a\tb").status_code == 422
+
+
+def test_nul_in_search_and_path_ids_is_422(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    assert client.get("/api/catalog/search?q=%00").status_code == 422
+    for path in ("charts", "cuts"):
+        assert client.get(f"/api/catalog/{path}/a%00b").status_code == 422
+    assert client.patch("/api/catalog/animals/a%00b", json={"name": "x"}).status_code == 422
+    assert client.delete("/api/catalog/cuts/a%00b").status_code == 422
+    assert client.post("/api/catalog/charts/a%00b/cuts", json={"name": "x"}).status_code == 422

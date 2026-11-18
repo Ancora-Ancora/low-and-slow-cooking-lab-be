@@ -1,3 +1,5 @@
+import unicodedata
+
 from pydantic import BaseModel, field_validator
 
 
@@ -58,6 +60,11 @@ class Chart(BaseModel):
     cuts: list[Cut]
 
 
+def has_control_char(value: str) -> bool:
+    """True when `value` has a control character (category Cc, NUL included)."""
+    return any(unicodedata.category(c) == "Cc" for c in value)
+
+
 class NameIn(BaseModel):
     name: str
 
@@ -67,6 +74,8 @@ class NameIn(BaseModel):
         value = value.strip()
         if not 1 <= len(value) <= 60:
             raise ValueError("name must be 1 to 60 characters long")
+        if has_control_char(value):
+            raise ValueError("name must not contain control characters")
         return value
 
 
