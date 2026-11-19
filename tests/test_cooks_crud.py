@@ -305,3 +305,25 @@ def test_patch_answers_what_is_stored(client: TestClient, db_session: DbSession)
     read = client.get(f"/api/cooks/{cook.id}").json()
     assert (patched["cooking_temperature_c"], patched["weight_kg"]) == (107.23, 1.235)
     assert patched == read
+
+
+def test_notes_with_nul_is_422_naming_notes(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    response = create(client, notes="a\u0000b")
+    assert response.status_code == 422
+    assert error_fields(response) == ["notes"]
+
+
+def test_notes_keep_newlines_and_tabs(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    response = create(client, notes="line one\n\tline two")
+    assert response.status_code == 201
+    assert response.json()["notes"] == "line one\n\tline two"
+
+
+def test_update_notes_with_nul_is_422(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user)
+    response = client.patch(f"/api/cooks/{cook.id}", json={"notes": "a\u0000b"})
+    assert response.status_code == 422
+    assert error_fields(response) == ["notes"]

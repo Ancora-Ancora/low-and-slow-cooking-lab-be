@@ -33,6 +33,8 @@ def _name(value: str | None) -> str | None:
 
 
 def _notes(value: str | None) -> str | None:
+    if value is not None and "\x00" in value:
+        raise ValueError("must not contain NUL characters")
     value = _blank_to_none(value)
     if value is not None and len(value) > 10000:
         raise ValueError("notes must be at most 10000 characters long")

@@ -64,3 +64,12 @@ def test_cooked_again_other_user_404(client: TestClient, db_session: DbSession):
     cook = make_cook(db_session, other)
     signed_in(client, db_session, "a")
     assert cooked_again(client, cook, day="2026-11-16").status_code == 404
+
+
+def test_cooked_again_notes_with_nul_is_422(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user)
+    at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
+    response = cooked_again(client, cook, day="2026-11-18", notes="a\u0000b")
+    assert response.status_code == 422
+    assert [e["loc"][-1] for e in response.json()["errors"]] == ["notes"]
