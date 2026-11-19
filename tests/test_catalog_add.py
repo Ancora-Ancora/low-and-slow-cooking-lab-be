@@ -225,14 +225,23 @@ def test_nul_in_names_is_422(client: TestClient, db_session: DbSession):
     assert add_animal(client, "a\tb").status_code == 422
 
 
-def test_nul_in_search_and_path_ids_is_422(client: TestClient, db_session: DbSession):
+def test_nul_in_search_is_422(client: TestClient, db_session: DbSession):
     signed_in(client, db_session, "a")
     assert client.get("/api/catalog/search?q=%00").status_code == 422
-    for path in ("charts", "cuts"):
-        assert client.get(f"/api/catalog/{path}/a%00b").status_code == 422
-    assert client.patch("/api/catalog/animals/a%00b", json={"name": "x"}).status_code == 422
-    assert client.delete("/api/catalog/cuts/a%00b").status_code == 422
-    assert client.post("/api/catalog/charts/a%00b/cuts", json={"name": "x"}).status_code == 422
+
+
+def test_malformed_path_ids_are_404_problem_details(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    for bad in ("a%00b", "a_b", "a.b", "x" * 65, "a%09b"):
+        for path in ("charts", "cuts"):
+            response = client.get(f"/api/catalog/{path}/{bad}")
+            assert response.status_code == 404, (path, bad)
+            assert response.headers["content-type"].startswith("application/problem+json")
+        assert client.patch(f"/api/catalog/animals/{bad}", json={"name": "x"}).status_code == 404
+        assert client.patch(f"/api/catalog/cuts/{bad}", json={"name": "x"}).status_code == 404
+        assert client.delete(f"/api/catalog/animals/{bad}").status_code == 404
+        assert client.delete(f"/api/catalog/cuts/{bad}").status_code == 404
+        assert client.post(f"/api/catalog/charts/{bad}/cuts", json={"name": "x"}).status_code == 404
 
 
 def test_duplicate_tie_break_prefers_lowest_cut_number(client: TestClient, db_session: DbSession):

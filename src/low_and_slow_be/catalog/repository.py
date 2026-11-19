@@ -1,3 +1,4 @@
+import unicodedata
 import uuid
 from typing import Any
 
@@ -20,6 +21,12 @@ from low_and_slow_be.catalog.models import (
 def visible(model: Any, user_id: uuid.UUID) -> ColumnElement[bool]:
     """Rows of the catalog (no owner) and the user's own additions."""
     return or_(model.owner_id.is_(None), model.owner_id == user_id)
+
+
+def _possible_id(row_id: str) -> bool:
+    """False for a string that cannot be a stored id (too long, or with a control character such
+    as NUL, which PostgreSQL rejects): such a lookup finds nothing without querying."""
+    return len(row_id) <= 64 and not any(unicodedata.category(c) == "Cc" for c in row_id)
 
 
 def animals(db: Session, user_id: uuid.UUID) -> list[Animal]:
@@ -46,6 +53,8 @@ def charts_with_styles(
 def chart_with_style(
     db: Session, user_id: uuid.UUID, chart_id: str
 ) -> tuple[ButcherChart, Animal, ButcheryStyle | None] | None:
+    if not _possible_id(chart_id):
+        return None
     stmt = (
         select(ButcherChart, Animal, ButcheryStyle)
         .join(Animal, ButcherChart.animal_id == Animal.id)
@@ -66,10 +75,14 @@ def chart_cuts(db: Session, user_id: uuid.UUID, chart_id: str) -> list[Cut]:
 
 
 def cut(db: Session, user_id: uuid.UUID, cut_id: str) -> Cut | None:
+    if not _possible_id(cut_id):
+        return None
     return db.scalars(select(Cut).where(Cut.id == cut_id, visible(Cut, user_id))).first()
 
 
 def animal(db: Session, user_id: uuid.UUID, animal_id: str) -> Animal | None:
+    if not _possible_id(animal_id):
+        return None
     return db.scalars(
         select(Animal).where(Animal.id == animal_id, visible(Animal, user_id))
     ).first()

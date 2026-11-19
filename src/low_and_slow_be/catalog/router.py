@@ -30,10 +30,11 @@ def _trimmed_query(value: str) -> str:
     return value
 
 
-ID_PATTERN = r"^[A-Za-z0-9-]{1,64}$"
-ChartId = Annotated[str, Path(pattern=ID_PATTERN)]
-CutId = Annotated[str, Path(pattern=ID_PATTERN)]
-AnimalId = Annotated[str, Path(pattern=ID_PATTERN)]
+# Path ids are not pattern-checked: an id that names no visible row answers 404, whatever it
+# looks like (the repository never sends an impossible id, NUL included, to PostgreSQL).
+ChartId = Annotated[str, Path()]
+CutId = Annotated[str, Path()]
+AnimalId = Annotated[str, Path()]
 
 SearchQuery = Annotated[str, Query(), AfterValidator(_trimmed_query)]
 

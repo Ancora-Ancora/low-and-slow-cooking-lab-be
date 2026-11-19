@@ -871,7 +871,6 @@
             "name": "animal_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Animal Id",
               "type": "string"
             }
@@ -945,7 +944,6 @@
             "name": "animal_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Animal Id",
               "type": "string"
             }
@@ -1048,7 +1046,6 @@
             "name": "chart_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Chart Id",
               "type": "string"
             }
@@ -1121,7 +1118,6 @@
             "name": "chart_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Chart Id",
               "type": "string"
             }
@@ -1214,7 +1210,6 @@
             "name": "cut_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Cut Id",
               "type": "string"
             }
@@ -1288,7 +1283,6 @@
             "name": "cut_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Cut Id",
               "type": "string"
             }
@@ -1359,7 +1353,6 @@
             "name": "cut_id",
             "required": true,
             "schema": {
-              "pattern": "^[A-Za-z0-9-]{1,64}$",
               "title": "Cut Id",
               "type": "string"
             }
