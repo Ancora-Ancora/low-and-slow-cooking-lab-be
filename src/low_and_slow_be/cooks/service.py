@@ -170,6 +170,10 @@ def update_cook(
 ) -> schemas.Cook:
     row = _own_cook(db, user, cook_id)
     sent = body.model_fields_set
+    if "favorite" in sent:
+        # Take the lock first, then read the flag another device may have just changed.
+        repository.lock_user(db, user.id)
+        db.refresh(row)
     if "cut_id" in sent:
         _check_cut(db, user, body.cut_id)
         row.cut_id = body.cut_id
@@ -181,7 +185,6 @@ def update_cook(
             setattr(row, field, _decimal(field, getattr(body, field)))
     if "favorite" in sent and body.favorite != row.favorite:
         # Joining a group puts the cook last in it, among the cooks of the same flag.
-        repository.lock_user(db, user.id)
         row.favorite = body.favorite
         row.position = repository.next_position(db, user.id)
     _derive(db, user, row, body.method if "method" in sent else row.method)

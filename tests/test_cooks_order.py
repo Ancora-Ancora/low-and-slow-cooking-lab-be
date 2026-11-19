@@ -1,4 +1,5 @@
 import threading
+import uuid
 from datetime import UTC, date, datetime
 
 from accounts_factory import make_user
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session as DbSession
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.cooks import service
 from low_and_slow_be.cooks.models import Cook
+from low_and_slow_be.cooks.schemas import CookUpdate
 
 
 def listed(client: TestClient, order: str | None = None) -> list[str]:
@@ -169,6 +171,47 @@ def test_concurrent_set_order(db_engine: Engine):
             # The second order ran last, so it wins as a whole.
             by_position = [str(i) for i, _ in sorted(rows, key=lambda r: r[1])]
             assert by_position == ids[1:] + ids[:1]
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()
+
+
+def test_concurrent_favorite_toggle_compares_after_lock(db_engine: Engine):
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject="concurrent-favorite")
+        cook = make_cook(setup, user, name="a", position=1)
+        make_cook(setup, user, name="b", position=2)
+        setup.commit()
+        user_id, cook_id = user.id, str(cook.id)
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        try:
+            service.update_cook(first, first.get(User, user_id), cook_id, CookUpdate(favorite=True))
+
+            def other() -> None:
+                # Reads the cook as not favorite, then waits on the user row.
+                service.update_cook(
+                    second, second.get(User, user_id), cook_id, CookUpdate(favorite=True)
+                )
+                second.commit()
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        with DbSession(db_engine) as check:
+            row = check.get(Cook, uuid.UUID(cook_id))
+            # The second toggle saw the first one's favorite and changed nothing.
+            assert row.favorite is True
+            assert row.position == 3
     finally:
         with DbSession(db_engine) as cleanup:
             cleanup.execute(delete(User).where(User.id == user_id))
