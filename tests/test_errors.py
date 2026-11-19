@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
 
-from low_and_slow_be.core.errors import Conflict, Forbidden, NotFound, Unauthorized
+from low_and_slow_be.core.errors import Conflict, ExistingRef, Forbidden, NotFound, Unauthorized
 from low_and_slow_be.core.logging import RequestIdFilter
 from low_and_slow_be.main import create_app
 
@@ -28,6 +28,10 @@ def build_test_router() -> APIRouter:
     @router.get("/conflict")
     def conflict():
         raise Conflict("Recipe name already used")
+
+    @router.get("/conflict-existing")
+    def conflict_existing():
+        raise Conflict("Cut already exists", existing=ExistingRef(kind="cut", id="beef-italian-7"))
 
     @router.get("/unauthorized")
     def unauthorized():
@@ -143,7 +147,21 @@ def test_not_found_maps_to_404(client):
 def test_conflict_maps_to_409(client):
     response = client.get("/api/_test/conflict")
     assert response.status_code == 409
-    assert response.json()["detail"] == "Recipe name already used"
+    assert response.json() == {
+        "type": "about:blank",
+        "title": "Conflict",
+        "status": 409,
+        "detail": "Recipe name already used",
+    }
+
+
+def test_conflict_names_the_existing_row(client):
+    response = client.get("/api/_test/conflict-existing")
+    assert response.status_code == 409
+    assert response.headers["content-type"] == PROBLEM_JSON
+    body = response.json()
+    assert body["detail"] == "Cut already exists"
+    assert body["existing"] == {"kind": "cut", "id": "beef-italian-7"}
 
 
 def test_unauthorized_maps_to_401(client):

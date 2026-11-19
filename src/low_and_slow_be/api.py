@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from low_and_slow_be.accounts.router import auth_router, me_router
+from low_and_slow_be.catalog.router import catalog_router
 from low_and_slow_be.core.auth import require_user
 from low_and_slow_be.core.errors import _PROBLEM_CONTENT, ERROR_RESPONSES, ProblemDetails
 from low_and_slow_be.health.router import router as health_router
@@ -36,6 +37,7 @@ protected_router = APIRouter(
     },
 )
 protected_router.include_router(me_router)
+protected_router.include_router(catalog_router)
 
 api_router = APIRouter(prefix=API_PREFIX, responses=ERROR_RESPONSES)
 api_router.include_router(public_router)
