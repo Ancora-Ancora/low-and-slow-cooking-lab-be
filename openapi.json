@@ -354,6 +354,31 @@
         "title": "CookCreate",
         "type": "object"
       },
+      "CookFacets": {
+        "description": "The values a user's cooks offer as filters.",
+        "properties": {
+          "animals": {
+            "items": {
+              "$ref": "#/components/schemas/AnimalRef"
+            },
+            "title": "Animals",
+            "type": "array"
+          },
+          "methods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "animals",
+          "methods"
+        ],
+        "title": "CookFacets",
+        "type": "object"
+      },
       "CookOrder": {
         "additionalProperties": false,
         "description": "Every cook id of the user, in the order they should be listed.",
@@ -1960,6 +1985,70 @@
               "title": "Order",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "animal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Animal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cut",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cut"
+            }
           }
         ],
         "responses": {
@@ -2068,6 +2157,57 @@
           }
         },
         "summary": "Create a cook",
+        "tags": [
+          "cooks"
+        ]
+      }
+    },
+    "/api/cooks/facets": {
+      "get": {
+        "operationId": "facets_api_cooks_facets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookFacets"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Sign-in required"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the animals and methods of the user's cooks",
         "tags": [
           "cooks"
         ]

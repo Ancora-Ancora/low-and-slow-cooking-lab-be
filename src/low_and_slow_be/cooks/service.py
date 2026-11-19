@@ -9,6 +9,7 @@ from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import repository as catalog_repository
 from low_and_slow_be.catalog import service as catalog_service
 from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.catalog.schemas import has_control_char
 from low_and_slow_be.cooks import models as m
 from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
@@ -123,7 +124,26 @@ def list_cooks(
     method: str | None = None,
     cut: str | None = None,
 ) -> list[schemas.Cook]:
-    return _responses(db, user, repository.list_cooks(db, user.id, order))
+    skey = None
+    if q is not None:
+        skey = search_key(q)
+        if not skey:
+            return []
+    if any(v is not None and has_control_char(v) for v in (animal, cut)):
+        return []  # no id has one, and PostgreSQL rejects NUL
+    method_key = name_key(method) if method is not None else None
+    rows = repository.list_cooks(db, user.id, order, skey, animal, method_key, cut)
+    return _responses(db, user, rows)
+
+
+def facets(db: Session, user: User) -> schemas.CookFacets:
+    """The animals and methods of the user's cooks, to offer as filters."""
+    used = repository.cook_animal_ids(db, user.id)
+    animals = [a for a in catalog_service.list_animals(db, user) if a.id in used]
+    return schemas.CookFacets(
+        animals=[schemas.AnimalRef.model_validate(a, from_attributes=True) for a in animals],
+        methods=repository.method_spellings(db, user.id),
+    )
 
 
 def set_order(db: Session, user: User, ids: list[str]) -> None:

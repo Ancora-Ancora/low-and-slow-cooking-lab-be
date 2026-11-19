@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 
+from low_and_slow_be.catalog.router import SearchQuery
 from low_and_slow_be.cooks import schemas, service
 from low_and_slow_be.core.auth import CurrentUser
 from low_and_slow_be.core.clock import Clock, get_clock
@@ -32,9 +33,20 @@ ClockDep = Annotated[Clock, Depends(get_clock)]
 
 @cooks_router.get("", summary="List the user's cooks")
 def list_cooks(
-    user: CurrentUser, session: SessionDep, order: schemas.CookListOrder = "custom"
+    user: CurrentUser,
+    session: SessionDep,
+    order: schemas.CookListOrder = "custom",
+    q: SearchQuery | None = None,
+    animal: Annotated[str | None, Query()] = None,
+    method: Annotated[str | None, Query()] = None,
+    cut: Annotated[str | None, Query()] = None,
 ) -> list[schemas.Cook]:
-    return service.list_cooks(session, user, order)
+    return service.list_cooks(session, user, order, q, animal, method, cut)
+
+
+@cooks_router.get("/facets", summary="List the animals and methods of the user's cooks")
+def facets(user: CurrentUser, session: SessionDep) -> schemas.CookFacets:
+    return service.facets(session, user)
 
 
 @cooks_router.put("/order", status_code=204, responses=R409, summary="Set the custom order")

@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from low_and_slow_be.catalog.schemas import CutDetail, has_control_char
+from low_and_slow_be.catalog.schemas import AnimalRef, CutDetail, has_control_char
 
 
 def _blank_to_none(value: str | None) -> str | None:
@@ -117,3 +117,10 @@ class CookOrder(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     ids: list[str]
+
+
+class CookFacets(BaseModel):
+    """The values a user's cooks offer as filters."""
+
+    animals: list[AnimalRef]
+    methods: list[str]

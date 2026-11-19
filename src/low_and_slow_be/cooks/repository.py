@@ -1,10 +1,13 @@
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, or_, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
 from low_and_slow_be.accounts.models import User
+from low_and_slow_be.catalog.models import ButcherChart, Cut, NameKey
+from low_and_slow_be.catalog.repository import like_pattern, visible
 from low_and_slow_be.cooks.models import Cook
 
 _CUSTOM_ORDER = (Cook.favorite.desc(), Cook.position, Cook.created_at, Cook.id)
@@ -47,10 +50,73 @@ def method_spelling(
     return db.scalars(stmt.order_by(Cook.created_at, Cook.id).limit(1)).first()
 
 
-def list_cooks(db: Session, user_id: uuid.UUID, order: str) -> list[Cook]:
-    return list(
-        db.scalars(select(Cook).where(Cook.owner_id == user_id).order_by(*_order_clauses(order)))
+def search_filter(user_id: uuid.UUID, skey: str) -> ColumnElement[bool]:
+    """Cooks whose name, method or notes, or whose cut's or animal's names, contain `skey`."""
+    pattern = like_pattern(skey)
+    chart_animal = (
+        select(ButcherChart.animal_id)
+        .join(Cut, Cut.chart_id == ButcherChart.id)
+        .where(Cut.id == Cook.cut_id)
+        .correlate(Cook)
+        .scalar_subquery()
     )
+    catalog_match = exists().where(
+        NameKey.search_key.like(pattern, escape="\\"),
+        visible(NameKey, user_id),
+        or_(NameKey.cut_id == Cook.cut_id, NameKey.animal_id == chart_animal),
+    )
+    return or_(
+        Cook.name_search.like(pattern, escape="\\"),
+        Cook.method_search.like(pattern, escape="\\"),
+        Cook.notes_search.like(pattern, escape="\\"),
+        catalog_match,
+    )
+
+
+def list_cooks(
+    db: Session,
+    user_id: uuid.UUID,
+    order: str,
+    skey: str | None = None,
+    animal: str | None = None,
+    method_key: str | None = None,
+    cut: str | None = None,
+) -> list[Cook]:
+    stmt = select(Cook).where(Cook.owner_id == user_id)
+    if skey is not None:
+        stmt = stmt.where(search_filter(user_id, skey))
+    if animal is not None:
+        in_animal = select(Cut.id).join(ButcherChart).where(ButcherChart.animal_id == animal)
+        stmt = stmt.where(Cook.cut_id.in_(in_animal))
+    if method_key is not None:
+        stmt = stmt.where(Cook.method_key == method_key)
+    if cut is not None:
+        stmt = stmt.where(Cook.cut_id == cut)
+    return list(db.scalars(stmt.order_by(*_order_clauses(order))))
+
+
+def cook_animal_ids(db: Session, user_id: uuid.UUID) -> set[str]:
+    """The ids of the animals the user's cooks are made of."""
+    stmt = (
+        select(ButcherChart.animal_id)
+        .join(Cut, Cut.chart_id == ButcherChart.id)
+        .join(Cook, Cook.cut_id == Cut.id)
+        .where(Cook.owner_id == user_id)
+        .distinct()
+    )
+    return set(db.scalars(stmt))
+
+
+def method_spellings(db: Session, user_id: uuid.UUID) -> list[str]:
+    """One spelling (the oldest) per method key: most used first, then by key."""
+    spelling = func.array_agg(aggregate_order_by(Cook.method, Cook.created_at, Cook.id))[1]
+    stmt = (
+        select(spelling)
+        .where(Cook.owner_id == user_id)
+        .group_by(Cook.method_key)
+        .order_by(func.count().desc(), Cook.method_key)
+    )
+    return list(db.scalars(stmt))
 
 
 def cook_ids(db: Session, user_id: uuid.UUID) -> list[uuid.UUID]:
