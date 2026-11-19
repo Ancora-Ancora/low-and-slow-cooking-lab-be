@@ -74,3 +74,25 @@ def test_cut_detail(client: TestClient, db_session: DbSession):
 def test_unknown_cut_is_404(client: TestClient, db_session: DbSession):
     signed_in(client, db_session, "a")
     assert client.get("/api/catalog/cuts/nope").status_code == 404
+
+
+def test_cut_detail_has_names_and_synonyms(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    body = client.get("/api/catalog/cuts/beef-italian-7").json()
+    assert body["names"] == {"it": "Punta di petto", "en": "Point-end brisket"}
+    assert body["synonyms"] == {"it": ["petto", "petto grosso"], "en": ["brisket"]}
+    assert "brisket" in body["synonyms"]["en"]
+
+
+def test_chicken_chart_has_area_only_before_first_composite(
+    client: TestClient, db_session: DbSession
+):
+    signed_in(client, db_session, "a")
+    cuts = client.get("/api/catalog/charts/chicken-italian").json()["cuts"]
+    assert [c["number"] for c in cuts] == list(range(1, 14))  # group order: ascending numbers
+    first_composite = next(c["number"] for c in cuts if c["parts"])
+    assert first_composite == 7
+    for cut in cuts:
+        assert cut["has_area"] is (cut["number"] < first_composite), cut["id"]
+    assert cuts[-1]["id"] == "chicken-italian-13"  # the whole chicken
+    assert cuts[-1]["has_area"] is False

@@ -57,6 +57,15 @@ def test_search_finds_own_additions(client: TestClient, db_session: DbSession):
     assert body["cuts"][0]["chart"]["animal"]["id"] == animal["id"]
 
 
+def test_search_hides_other_users_custom_cuts(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "b")
+    cut = client.post("/api/catalog/charts/beef-american/cuts", json={"name": "Zorbo"})
+    assert cut.status_code == 201
+    signed_in(client, db_session, "a")
+    body = client.get(SEARCH, params={"q": "zorbo"}).json()
+    assert body == {"exact": False, "animals": [], "cuts": []}
+
+
 def test_search_exact_flag(client: TestClient, db_session: DbSession):
     signed_in(client, db_session, "a")
     assert client.get(SEARCH, params={"q": "cinghiale"}).json()["exact"] is False
