@@ -281,3 +281,27 @@ def test_new_cooks_take_the_next_position(client: TestClient, db_session: DbSess
     first = create(client).json()["id"]
     second = create(client).json()["id"]
     assert [visible_cook(db_session, user.id, i).position for i in (first, second)] == [1, 2]
+
+
+def test_create_answers_what_is_stored(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    created = create(
+        client, cooking_temperature_c=107.225, core_temperature_c=55.555, weight_kg=1.2345
+    ).json()
+    read = client.get(f"/api/cooks/{created['id']}").json()
+    assert read["cooking_temperature_c"] == 107.23
+    assert read["core_temperature_c"] == 55.56
+    assert read["weight_kg"] == 1.235
+    assert created == read
+
+
+def test_patch_answers_what_is_stored(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user)
+    patched = client.patch(
+        f"/api/cooks/{cook.id}",
+        json={"cooking_temperature_c": 107.225, "weight_kg": 1.2345},
+    ).json()
+    read = client.get(f"/api/cooks/{cook.id}").json()
+    assert (patched["cooking_temperature_c"], patched["weight_kg"]) == (107.23, 1.235)
+    assert patched == read

@@ -1,6 +1,6 @@
 import uuid
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
@@ -14,12 +14,21 @@ from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import NotFound, Unprocessable
 
-_DECIMAL_FIELDS = ("cooking_temperature_c", "core_temperature_c", "weight_kg")
+# Column scales (numeric(5,2), numeric(6,3)): values are rounded here, as PostgreSQL would on
+# write, so the answer to a save equals what a later read returns.
+_SCALES = {
+    "cooking_temperature_c": Decimal("0.01"),
+    "core_temperature_c": Decimal("0.01"),
+    "weight_kg": Decimal("0.001"),
+}
+_DECIMAL_FIELDS = tuple(_SCALES)
 _PLAIN_FIELDS = ("name", "cooking_time_min", "notes", "rating")
 
 
-def _decimal(value: float | None) -> Decimal | None:
-    return None if value is None else Decimal(str(value))
+def _decimal(field: str, value: float | None) -> Decimal | None:
+    if value is None:
+        return None
+    return Decimal(str(value)).quantize(_SCALES[field], rounding=ROUND_HALF_UP)
 
 
 def _number(value: Decimal | None) -> float | None:
@@ -92,7 +101,7 @@ def create_cook(
         last_cooked=body.last_cooked,
         created_at=now,
         updated_at=now,
-        **{f: _decimal(getattr(body, f)) for f in _DECIMAL_FIELDS},
+        **{f: _decimal(f, getattr(body, f)) for f in _DECIMAL_FIELDS},
     )
     _derive(db, user, row, body.method)
     db.add(row)
@@ -117,7 +126,7 @@ def update_cook(
             setattr(row, field, getattr(body, field))
     for field in _DECIMAL_FIELDS:
         if field in sent:
-            setattr(row, field, _decimal(getattr(body, field)))
+            setattr(row, field, _decimal(field, getattr(body, field)))
     if "favorite" in sent:
         row.favorite = body.favorite
     _derive(db, user, row, body.method if "method" in sent else row.method)
