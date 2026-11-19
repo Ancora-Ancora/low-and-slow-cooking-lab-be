@@ -1,13 +1,14 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import models as m
 from low_and_slow_be.catalog import repository, schemas
 from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.cooks import repository as cooks_repository
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import Conflict, ExistingRef, Forbidden, NotFound
 
@@ -244,9 +245,19 @@ def rename_cut(db: Session, user: User, cut_id: str, name: str) -> schemas.CutDe
     return get_cut(db, user, row.id)
 
 
+def _refuse_if_cooked(db: Session, user: User, cut_ids: list[str]) -> None:
+    in_use = cooks_repository.count_for_cuts(db, user.id, cut_ids)
+    if in_use:
+        raise Conflict("Used by cooks", cooks_in_use=in_use)
+
+
 def delete_animal(db: Session, user: User, animal_id: str) -> None:
     """Delete a custom animal; the database cascades its chart, cuts, name keys and counters."""
     row = _own_animal(db, user, animal_id)
+    cut_ids = list(
+        db.scalars(select(m.Cut.id).join(m.ButcherChart).where(m.ButcherChart.animal_id == row.id))
+    )
+    _refuse_if_cooked(db, user, cut_ids)
     db.execute(delete(m.Animal).where(m.Animal.id == row.id))
     db.expire_all()
 
@@ -254,5 +265,6 @@ def delete_animal(db: Session, user: User, animal_id: str) -> None:
 def delete_cut(db: Session, user: User, cut_id: str) -> None:
     """Delete a custom cut. The chart's counter stays, so its number is never reused."""
     row = _own_cut(db, user, cut_id)
+    _refuse_if_cooked(db, user, [row.id])
     db.execute(delete(m.Cut).where(m.Cut.id == row.id))
     db.expire_all()

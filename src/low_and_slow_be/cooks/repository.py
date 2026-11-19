@@ -121,3 +121,9 @@ def method_spellings(db: Session, user_id: uuid.UUID) -> list[str]:
 
 def cook_ids(db: Session, user_id: uuid.UUID) -> list[uuid.UUID]:
     return list(db.scalars(select(Cook.id).where(Cook.owner_id == user_id)))
+
+
+def count_for_cuts(db: Session, user_id: uuid.UUID, cut_ids: list[str]) -> int:
+    """How many of the user's cooks are made of any of these cuts."""
+    stmt = select(func.count()).where(Cook.owner_id == user_id, Cook.cut_id.in_(cut_ids))
+    return db.scalar(stmt) or 0

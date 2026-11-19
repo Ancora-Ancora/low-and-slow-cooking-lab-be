@@ -31,6 +31,7 @@ class ProblemDetails(BaseModel):
     detail: str | None = None
     errors: list[ValidationErrorItem] | None = None
     existing: ExistingRef | None = None
+    cooks_in_use: int | None = None
 
 
 class DomainError(Exception):
@@ -56,9 +57,15 @@ class NotFound(DomainError):
 class Conflict(DomainError):
     status_code = 409
 
-    def __init__(self, detail: str, existing: ExistingRef | None = None) -> None:
+    def __init__(
+        self,
+        detail: str,
+        existing: ExistingRef | None = None,
+        cooks_in_use: int | None = None,
+    ) -> None:
         super().__init__(detail)
         self.existing = existing
+        self.cooks_in_use = cooks_in_use
 
 
 class Unprocessable(DomainError):
@@ -77,6 +84,7 @@ def problem_response(
     errors: list[ValidationErrorItem] | None = None,
     headers: Mapping[str, str] | None = None,
     existing: ExistingRef | None = None,
+    cooks_in_use: int | None = None,
 ) -> JSONResponse:
     # Contract: the be never answers 5xx other than 500 (the proxy owns 502/503/504), and a
     # 500 reveals no internals. Unknown statuses are not representable, so they become 500.
@@ -90,6 +98,7 @@ def problem_response(
         detail=detail,
         errors=errors if status == 422 else None,
         existing=existing if status == 409 else None,
+        cooks_in_use=cooks_in_use if status == 409 else None,
     )
     return JSONResponse(
         problem.model_dump(mode="json", exclude_none=True),
@@ -105,8 +114,14 @@ def register_error_handlers(app: FastAPI) -> None:
         if isinstance(exc, Unprocessable):
             item = ValidationErrorItem(loc=["body", exc.field], msg=exc.detail, type="value_error")
             return problem_response(exc.status_code, detail=exc.detail, errors=[item])
-        existing = exc.existing if isinstance(exc, Conflict) else None
-        return problem_response(exc.status_code, detail=exc.detail, existing=existing)
+        if isinstance(exc, Conflict):
+            return problem_response(
+                exc.status_code,
+                detail=exc.detail,
+                existing=exc.existing,
+                cooks_in_use=exc.cooks_in_use,
+            )
+        return problem_response(exc.status_code, detail=exc.detail)
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):

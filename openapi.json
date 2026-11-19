@@ -821,6 +821,17 @@
       },
       "ProblemDetails": {
         "properties": {
+          "cooks_in_use": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooks In Use"
+          },
           "detail": {
             "anyOf": [
               {
