@@ -129,7 +129,7 @@ def list_cooks(
         skey = search_key(q)
         if not skey:
             return []
-    if any(v is not None and has_control_char(v) for v in (animal, cut)):
+    if any(v is not None and has_control_char(v) for v in (animal, method, cut)):
         return []  # no id has one, and PostgreSQL rejects NUL
     method_key = name_key(method) if method is not None else None
     rows = repository.list_cooks(db, user.id, order, skey, animal, method_key, cut)

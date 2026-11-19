@@ -106,7 +106,9 @@ def test_search_text_validation(client: TestClient, db_session: DbSession):
         assert "q" in str(response.json())
 
 
-def test_search_without_letters_is_empty(client: TestClient, db_session: DbSession):
+def test_search_text_without_searchable_characters_matches_no_cook(
+    client: TestClient, db_session: DbSession
+):
     signed_in(client, db_session, "a")
     create(client, name="one")
     assert found(client, q="!!!") == []
@@ -146,3 +148,15 @@ def test_facets_custom_animals_last_and_other_users_hidden(
     assert body["animals"][1]["custom"] is True
     signed_in(client, db_session, "b")
     assert client.get("/api/cooks/facets").json() == {"animals": [], "methods": []}
+
+
+def test_search_combining_mark_only_is_empty(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    create(client, name="one")
+    assert found(client, q="\u0301") == []
+
+
+def test_method_filter_with_control_character_is_empty(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    create(client, name="one")
+    assert found(client, method="a\x00b") == []
