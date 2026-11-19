@@ -47,6 +47,20 @@ def update_cook(
     return service.update_cook(session, user, cook_id, body, now=clock())
 
 
+@cooks_router.post(
+    "/{cook_id}/cooked-again", responses=R404, summary="Log that the cook was made again"
+)
+def cooked_again(
+    cook_id: CookId,
+    body: schemas.CookedAgain,
+    user: CurrentUser,
+    session: SessionDep,
+    clock: ClockDep,
+) -> schemas.Cook:
+    now = clock()
+    return service.cooked_again(session, user, cook_id, body, now.date(), now=now)
+
+
 @cooks_router.delete("/{cook_id}", responses=R404, status_code=204, summary="Delete a cook")
 def delete_cook(cook_id: CookId, user: CurrentUser, session: SessionDep) -> None:
     service.delete_cook(session, user, cook_id)

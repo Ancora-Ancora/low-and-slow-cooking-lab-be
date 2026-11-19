@@ -70,6 +70,12 @@ def _check_cut(db: Session, user: User, cut_id: str) -> None:
         raise Unprocessable("Cut not found", "cut_id")
 
 
+def _check_day(day: date, today: date, field: str) -> None:
+    """A cooking day may be at most one day ahead of the server's UTC date (users east of UTC)."""
+    if day > today + timedelta(days=1):
+        raise Unprocessable("Cooking day is in the future", field)
+
+
 def _derive(db: Session, user: User, row: m.Cook, method: str) -> None:
     """Set the method (the user's existing spelling wins, D2) and the stored search keys."""
     key = name_key(method)
@@ -85,8 +91,7 @@ def create_cook(
 ) -> schemas.Cook:
     now = now or utcnow()
     _check_cut(db, user, body.cut_id)
-    if body.last_cooked > today + timedelta(days=1):
-        raise Unprocessable("Last cooked day is in the future", "last_cooked")
+    _check_day(body.last_cooked, today, "last_cooked")
     repository.lock_user(db, user.id)
     row = m.Cook(
         id=uuid.uuid4(),
@@ -130,6 +135,28 @@ def update_cook(
     if "favorite" in sent:
         row.favorite = body.favorite
     _derive(db, user, row, body.method if "method" in sent else row.method)
+    row.updated_at = now or utcnow()
+    db.flush()
+    return _responses(db, user, [row])[0]
+
+
+def cooked_again(
+    db: Session,
+    user: User,
+    cook_id: str,
+    body: schemas.CookedAgain,
+    today: date,
+    now: datetime | None = None,
+) -> schemas.Cook:
+    row = _own_cook(db, user, cook_id)
+    _check_day(body.day, today, "day")
+    sent = body.model_fields_set
+    row.last_cooked = max(row.last_cooked, body.day)
+    if "rating" in sent:
+        row.rating = body.rating
+    if "notes" in sent:
+        row.notes = body.notes
+        row.notes_search = search_key(row.notes or "")
     row.updated_at = now or utcnow()
     db.flush()
     return _responses(db, user, [row])[0]

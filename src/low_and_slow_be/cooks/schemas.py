@@ -97,3 +97,13 @@ class CookUpdate(BaseModel):
     notes: Notes = None
     rating: Rating = None
     favorite: bool = Field(default=None)  # type: ignore[assignment]
+
+
+class CookedAgain(BaseModel):
+    """Log another cooking day; `rating` and `notes` change only if sent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+    rating: Rating = None
+    notes: Notes = None
