@@ -303,11 +303,20 @@
               }
             ],
             "title": "Language"
+          },
+          "units": {
+            "enum": [
+              "metric",
+              "us"
+            ],
+            "title": "Units",
+            "type": "string"
           }
         },
         "required": [
           "display_name",
-          "language"
+          "language",
+          "units"
         ],
         "title": "Me",
         "type": "object"
@@ -315,17 +324,36 @@
       "MeUpdate": {
         "properties": {
           "language": {
-            "enum": [
-              "it",
-              "en"
+            "anyOf": [
+              {
+                "enum": [
+                  "it",
+                  "en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Language",
-            "type": "string"
+            "title": "Language"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "enum": [
+                  "metric",
+                  "us"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
           }
         },
-        "required": [
-          "language"
-        ],
         "title": "MeUpdate",
         "type": "object"
       },
