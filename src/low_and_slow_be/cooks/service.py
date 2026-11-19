@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
@@ -12,7 +12,7 @@ from low_and_slow_be.catalog.keys import name_key, search_key
 from low_and_slow_be.cooks import models as m
 from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
-from low_and_slow_be.core.errors import NotFound, Unprocessable
+from low_and_slow_be.core.errors import Conflict, NotFound, Unprocessable
 
 # Column scales (numeric(5,2), numeric(6,3)): values are rounded here, as PostgreSQL would on
 # write, so the answer to a save equals what a later read returns.
@@ -114,6 +114,33 @@ def create_cook(
     return _responses(db, user, [row])[0]
 
 
+def list_cooks(
+    db: Session,
+    user: User,
+    order: schemas.CookListOrder,
+    q: str | None = None,
+    animal: str | None = None,
+    method: str | None = None,
+    cut: str | None = None,
+) -> list[schemas.Cook]:
+    return _responses(db, user, repository.list_cooks(db, user.id, order))
+
+
+def set_order(db: Session, user: User, ids: list[str]) -> None:
+    """Store the custom order: favorites first, every cook of the user exactly once."""
+    repository.lock_user(db, user.id)
+    mine = {str(i) for i in repository.cook_ids(db, user.id)}
+    if len(set(ids)) != len(ids) or set(ids) != mine:
+        raise Conflict("The list of cooks changed; reload it")
+    favorites = {str(c.id) for c in repository.list_cooks(db, user.id, "custom") if c.favorite}
+    flags = [i in favorites for i in ids]
+    if flags != sorted(flags, reverse=True):
+        raise Unprocessable("A favorite cannot come after a cook that is not", "ids")
+    for position, cook_id in enumerate(ids, start=1):
+        db.execute(update(m.Cook).where(m.Cook.id == uuid.UUID(cook_id)).values(position=position))
+    db.expire_all()
+
+
 def get_cook(db: Session, user: User, cook_id: str) -> schemas.Cook:
     return _responses(db, user, [_own_cook(db, user, cook_id)])[0]
 
@@ -132,8 +159,11 @@ def update_cook(
     for field in _DECIMAL_FIELDS:
         if field in sent:
             setattr(row, field, _decimal(field, getattr(body, field)))
-    if "favorite" in sent:
+    if "favorite" in sent and body.favorite != row.favorite:
+        # Joining a group puts the cook last in it, among the cooks of the same flag.
+        repository.lock_user(db, user.id)
         row.favorite = body.favorite
+        row.position = repository.next_position(db, user.id)
     _derive(db, user, row, body.method if "method" in sent else row.method)
     row.updated_at = now or utcnow()
     db.flush()

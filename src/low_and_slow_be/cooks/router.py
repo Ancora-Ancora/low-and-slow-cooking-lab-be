@@ -8,6 +8,13 @@ from low_and_slow_be.core.clock import Clock, get_clock
 from low_and_slow_be.core.db import SessionDep
 from low_and_slow_be.core.errors import _PROBLEM_CONTENT, ProblemDetails
 
+R409 = {
+    409: {
+        "model": ProblemDetails,
+        "description": "The ids are not exactly the user's cooks",
+        "content": _PROBLEM_CONTENT,
+    }
+}
 R404 = {
     404: {
         "model": ProblemDetails,
@@ -21,6 +28,18 @@ cooks_router = APIRouter(prefix="/cooks", tags=["cooks"])
 # Not pattern-checked: an id that names none of the user's cooks answers 404, whatever it is.
 CookId = Annotated[str, Path()]
 ClockDep = Annotated[Clock, Depends(get_clock)]
+
+
+@cooks_router.get("", summary="List the user's cooks")
+def list_cooks(
+    user: CurrentUser, session: SessionDep, order: schemas.CookListOrder = "custom"
+) -> list[schemas.Cook]:
+    return service.list_cooks(session, user, order)
+
+
+@cooks_router.put("/order", status_code=204, responses=R409, summary="Set the custom order")
+def set_order(body: schemas.CookOrder, user: CurrentUser, session: SessionDep) -> None:
+    service.set_order(session, user, body.ids)
 
 
 @cooks_router.post("", status_code=201, summary="Create a cook")

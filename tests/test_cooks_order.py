@@ -1,0 +1,175 @@
+import threading
+from datetime import UTC, date, datetime
+
+from accounts_factory import make_user
+from catalog_factory import signed_in
+from cooks_factory import make_cook
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, delete, select
+from sqlalchemy.orm import Session as DbSession
+
+from low_and_slow_be.accounts.models import User
+from low_and_slow_be.cooks import service
+from low_and_slow_be.cooks.models import Cook
+
+
+def listed(client: TestClient, order: str | None = None) -> list[str]:
+    url = "/api/cooks" if order is None else f"/api/cooks?order={order}"
+    response = client.get(url)
+    assert response.status_code == 200
+    return [c["name"] for c in response.json()]
+
+
+def put_order(client: TestClient, ids: list[str]):
+    return client.put("/api/cooks/order", json={"ids": ids})
+
+
+def test_custom_order_favorites_first(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    make_cook(db_session, user, name="plain-1", position=1)
+    make_cook(db_session, user, name="fav-2", position=2, favorite=True)
+    make_cook(db_session, user, name="plain-3", position=3)
+    make_cook(db_session, user, name="fav-4", position=4, favorite=True)
+    assert listed(client) == ["fav-2", "fav-4", "plain-1", "plain-3"]
+    assert listed(client, "custom") == ["fav-2", "fav-4", "plain-1", "plain-3"]
+
+
+def test_rating_order_unrated_last(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    make_cook(db_session, user, name="unrated", position=1)
+    make_cook(db_session, user, name="three", position=2, rating=3)
+    make_cook(db_session, user, name="five-late", position=4, rating=5)
+    make_cook(db_session, user, name="five-early", position=3, rating=5)
+    assert listed(client, "rating") == ["five-early", "five-late", "three", "unrated"]
+
+
+def test_last_cooked_order(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    make_cook(db_session, user, name="old", position=1, last_cooked=date(2026, 1, 1))
+    make_cook(db_session, user, name="new", position=2, last_cooked=date(2026, 11, 1))
+    make_cook(db_session, user, name="same-b", position=4, last_cooked=date(2026, 5, 1))
+    make_cook(db_session, user, name="same-a", position=3, last_cooked=date(2026, 5, 1))
+    assert listed(client, "last_cooked") == ["new", "same-a", "same-b", "old"]
+
+
+def test_unknown_order_is_422(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    assert client.get("/api/cooks?order=bogus").status_code == 422
+
+
+def test_list_shows_only_own_cooks(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    other = make_user(db_session, now=datetime.now(UTC), subject="b")
+    make_cook(db_session, user, name="mine")
+    make_cook(db_session, other, name="theirs")
+    assert listed(client) == ["mine"]
+
+
+def test_list_without_session_401(client: TestClient):
+    assert client.get("/api/cooks").status_code == 401
+    assert client.put("/api/cooks/order", json={"ids": []}).status_code == 401
+
+
+def create(client: TestClient, cut_id: str, name: str) -> dict:
+    response = client.post(
+        "/api/cooks",
+        json={"cut_id": cut_id, "method": "Smoker", "last_cooked": "2026-11-15", "name": name},
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+def test_new_cook_last_among_others(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    for name in ("first", "second", "third"):
+        create(client, "beef-italian-7", name)
+    assert listed(client) == ["first", "second", "third"]
+
+
+def test_mark_favorite_goes_last_among_favorites(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    a = create(client, "beef-italian-7", "a")
+    b = create(client, "beef-italian-7", "b")
+    create(client, "beef-italian-7", "c")
+    assert client.patch(f"/api/cooks/{b['id']}", json={"favorite": True}).status_code == 200
+    assert client.patch(f"/api/cooks/{a['id']}", json={"favorite": True}).status_code == 200
+    assert listed(client) == ["b", "a", "c"]
+    # Unmarking goes last among the others; sending the same value changes nothing.
+    assert client.patch(f"/api/cooks/{b['id']}", json={"favorite": False}).status_code == 200
+    assert client.patch(f"/api/cooks/{a['id']}", json={"favorite": True}).status_code == 200
+    assert listed(client) == ["a", "c", "b"]
+
+
+def test_set_order(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    one = make_cook(db_session, user, name="one", position=1)
+    two = make_cook(db_session, user, name="two", position=2)
+    three = make_cook(db_session, user, name="three", position=3)
+    response = put_order(client, [str(three.id), str(one.id), str(two.id)])
+    assert response.status_code == 204
+    assert listed(client) == ["three", "one", "two"]
+
+
+def test_set_order_stale_409(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    one = make_cook(db_session, user, name="one", position=1)
+    two = make_cook(db_session, user, name="two", position=2)
+    other = make_user(db_session, now=datetime.now(UTC), subject="b")
+    foreign = make_cook(db_session, other, name="foreign")
+    ids = [str(one.id), str(two.id)]
+    assert put_order(client, ids[:1]).status_code == 409
+    assert put_order(client, [*ids, str(foreign.id)]).status_code == 409
+    assert put_order(client, [ids[0], ids[0]]).status_code == 409
+    assert put_order(client, [ids[0], "not-an-id"]).status_code == 409
+    assert listed(client) == ["one", "two"]
+
+
+def test_set_order_favorite_after_other_422(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    plain = make_cook(db_session, user, name="plain", position=1)
+    fav = make_cook(db_session, user, name="fav", position=2, favorite=True)
+    response = put_order(client, [str(plain.id), str(fav.id)])
+    assert response.status_code == 422
+    assert [e["loc"] for e in response.json()["errors"]] == [["body", "ids"]]
+    assert put_order(client, [str(fav.id), str(plain.id)]).status_code == 204
+
+
+def test_concurrent_set_order(db_engine: Engine):
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject="concurrent-order")
+        ids = [str(make_cook(setup, user, name=f"c{i}", position=i).id) for i in range(1, 5)]
+        setup.commit()
+        user_id = user.id
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        try:
+            service.set_order(first, first.get(User, user_id), ids[::-1])
+
+            def other() -> None:
+                service.set_order(second, second.get(User, user_id), ids[1:] + ids[:1])
+                second.commit()
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            # The second reorder waits on the user row the first one holds.
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        with DbSession(db_engine) as check:
+            rows = check.execute(
+                select(Cook.id, Cook.position).where(Cook.owner_id == user_id)
+            ).all()
+            assert sorted(p for _, p in rows) == [1, 2, 3, 4]
+            # The second order ran last, so it wins as a whole.
+            by_position = [str(i) for i, _ in sorted(rows, key=lambda r: r[1])]
+            assert by_position == ids[1:] + ids[:1]
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()

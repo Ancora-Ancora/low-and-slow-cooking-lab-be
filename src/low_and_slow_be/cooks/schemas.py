@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -47,6 +47,8 @@ CoreTemperature = Annotated[float | None, Field(ge=0, le=150)]
 CookingTime = Annotated[int | None, Field(ge=1, le=20160)]
 Weight = Annotated[float | None, Field(ge=0.01, le=200)]
 Rating = Annotated[int | None, Field(ge=1, le=5)]
+
+CookListOrder = Literal["custom", "last_cooked", "rating"]
 
 
 class Cook(BaseModel):
@@ -107,3 +109,11 @@ class CookedAgain(BaseModel):
     day: date
     rating: Rating = None
     notes: Notes = None
+
+
+class CookOrder(BaseModel):
+    """Every cook id of the user, in the order they should be listed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[str]

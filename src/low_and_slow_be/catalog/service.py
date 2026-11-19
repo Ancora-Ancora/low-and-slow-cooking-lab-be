@@ -74,9 +74,10 @@ def cut_details(db: Session, user: User, cut_ids: list[str]) -> dict[str, schema
     rows = list(repository.cuts_by_id(db, user.id, cut_ids).values())
     charts = repository.charts_by_id(db, user.id, [r.chart_id for r in rows])
     rows = [r for r in rows if r.chart_id in charts]
+    chart_of = {r.id: r.chart_id for r in rows}
     details: dict[str, schemas.CutDetail] = {}
     for cut in _cuts(db, rows):
-        chart, animal, style = charts[next(r.chart_id for r in rows if r.id == cut.id)]
+        chart, animal, style = charts[chart_of[cut.id]]
         details[cut.id] = schemas.CutDetail(
             **cut.model_dump(),
             chart=schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style)),
