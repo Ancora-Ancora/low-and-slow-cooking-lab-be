@@ -61,6 +61,16 @@ class Conflict(DomainError):
         self.existing = existing
 
 
+class Unprocessable(DomainError):
+    """A well-formed request whose value the service refuses; `field` is named in `errors`."""
+
+    status_code = 422
+
+    def __init__(self, detail: str, field: str) -> None:
+        super().__init__(detail)
+        self.field = field
+
+
 def problem_response(
     status: int,
     detail: str | None = None,
@@ -92,6 +102,9 @@ def problem_response(
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError):
+        if isinstance(exc, Unprocessable):
+            item = ValidationErrorItem(loc=["body", exc.field], msg=exc.detail, type="value_error")
+            return problem_response(exc.status_code, detail=exc.detail, errors=[item])
         existing = exc.existing if isinstance(exc, Conflict) else None
         return problem_response(exc.status_code, detail=exc.detail, existing=existing)
 

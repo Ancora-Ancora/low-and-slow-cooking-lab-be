@@ -1,0 +1,132 @@
+import uuid
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
+
+from low_and_slow_be.accounts.models import User
+from low_and_slow_be.catalog import repository as catalog_repository
+from low_and_slow_be.catalog import service as catalog_service
+from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.cooks import models as m
+from low_and_slow_be.cooks import repository, schemas
+from low_and_slow_be.core.clock import utcnow
+from low_and_slow_be.core.errors import NotFound, Unprocessable
+
+_DECIMAL_FIELDS = ("cooking_temperature_c", "core_temperature_c", "weight_kg")
+_PLAIN_FIELDS = ("name", "cooking_time_min", "notes", "rating")
+
+
+def _decimal(value: float | None) -> Decimal | None:
+    return None if value is None else Decimal(str(value))
+
+
+def _number(value: Decimal | None) -> float | None:
+    return None if value is None else float(value)
+
+
+def _responses(db: Session, user: User, rows: list[m.Cook]) -> list[schemas.Cook]:
+    cuts = catalog_service.cut_details(db, user, [r.cut_id for r in rows])
+    return [
+        schemas.Cook(
+            id=str(r.id),
+            name=r.name,
+            cut=cuts[r.cut_id],
+            method=r.method,
+            cooking_temperature_c=_number(r.cooking_temperature_c),
+            cooking_time_min=r.cooking_time_min,
+            core_temperature_c=_number(r.core_temperature_c),
+            weight_kg=_number(r.weight_kg),
+            notes=r.notes,
+            rating=r.rating,
+            favorite=r.favorite,
+            last_cooked=r.last_cooked,
+            created_at=r.created_at,
+            updated_at=r.updated_at,
+        )
+        for r in rows
+    ]
+
+
+def _own_cook(db: Session, user: User, cook_id: str) -> m.Cook:
+    row = repository.visible_cook(db, user.id, cook_id)
+    if row is None:
+        raise NotFound("Cook not found")
+    return row
+
+
+def _check_cut(db: Session, user: User, cut_id: str) -> None:
+    if catalog_repository.cut(db, user.id, cut_id) is None:
+        raise Unprocessable("Cut not found", "cut_id")
+
+
+def _derive(db: Session, user: User, row: m.Cook, method: str) -> None:
+    """Set the method (the user's existing spelling wins, D2) and the stored search keys."""
+    key = name_key(method)
+    row.method_key = key
+    row.method = repository.method_spelling(db, user.id, key, row.id) or method
+    row.name_search = search_key(row.name or "")
+    row.method_search = search_key(row.method)
+    row.notes_search = search_key(row.notes or "")
+
+
+def create_cook(
+    db: Session, user: User, body: schemas.CookCreate, today: date, now: datetime | None = None
+) -> schemas.Cook:
+    now = now or utcnow()
+    _check_cut(db, user, body.cut_id)
+    if body.last_cooked > today + timedelta(days=1):
+        raise Unprocessable("Last cooked day is in the future", "last_cooked")
+    repository.lock_user(db, user.id)
+    row = m.Cook(
+        id=uuid.uuid4(),
+        owner_id=user.id,
+        cut_id=body.cut_id,
+        name=body.name,
+        cooking_time_min=body.cooking_time_min,
+        notes=body.notes,
+        rating=body.rating,
+        favorite=False,
+        position=repository.next_position(db, user.id),
+        last_cooked=body.last_cooked,
+        created_at=now,
+        updated_at=now,
+        **{f: _decimal(getattr(body, f)) for f in _DECIMAL_FIELDS},
+    )
+    _derive(db, user, row, body.method)
+    db.add(row)
+    db.flush()
+    return _responses(db, user, [row])[0]
+
+
+def get_cook(db: Session, user: User, cook_id: str) -> schemas.Cook:
+    return _responses(db, user, [_own_cook(db, user, cook_id)])[0]
+
+
+def update_cook(
+    db: Session, user: User, cook_id: str, body: schemas.CookUpdate, now: datetime | None = None
+) -> schemas.Cook:
+    row = _own_cook(db, user, cook_id)
+    sent = body.model_fields_set
+    if "cut_id" in sent:
+        _check_cut(db, user, body.cut_id)
+        row.cut_id = body.cut_id
+    for field in _PLAIN_FIELDS:
+        if field in sent:
+            setattr(row, field, getattr(body, field))
+    for field in _DECIMAL_FIELDS:
+        if field in sent:
+            setattr(row, field, _decimal(getattr(body, field)))
+    if "favorite" in sent:
+        row.favorite = body.favorite
+    _derive(db, user, row, body.method if "method" in sent else row.method)
+    row.updated_at = now or utcnow()
+    db.flush()
+    return _responses(db, user, [row])[0]
+
+
+def delete_cook(db: Session, user: User, cook_id: str) -> None:
+    row = _own_cook(db, user, cook_id)
+    db.execute(delete(m.Cook).where(m.Cook.id == row.id))
+    db.expire_all()

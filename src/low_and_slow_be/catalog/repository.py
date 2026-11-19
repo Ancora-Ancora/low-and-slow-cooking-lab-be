@@ -230,3 +230,27 @@ def search_cuts(db: Session, user_id: uuid.UUID, skey: str) -> list[Cut]:
 def has_exact_name(db: Session, user_id: uuid.UUID, key: str) -> bool:
     """Whether any visible name or synonym has the duplicate-rule key `key`."""
     return db.scalar(select(exists().where(NameKey.name_key == key, visible(NameKey, user_id))))
+
+
+def cuts_by_id(db: Session, user_id: uuid.UUID, cut_ids: list[str]) -> dict[str, Cut]:
+    """The visible cuts among `cut_ids`, in one query."""
+    ids = [i for i in set(cut_ids) if _possible_id(i)]
+    if not ids:
+        return {}
+    stmt = select(Cut).where(Cut.id.in_(ids), visible(Cut, user_id))
+    return {row.id: row for row in db.scalars(stmt)}
+
+
+def charts_by_id(
+    db: Session, user_id: uuid.UUID, chart_ids: list[str]
+) -> dict[str, tuple[ButcherChart, Animal, ButcheryStyle | None]]:
+    """The visible charts among `chart_ids` with their animal and style, in one query."""
+    if not chart_ids:
+        return {}
+    stmt = (
+        select(ButcherChart, Animal, ButcheryStyle)
+        .join(Animal, ButcherChart.animal_id == Animal.id)
+        .outerjoin(ButcheryStyle, ButcherChart.style_id == ButcheryStyle.id)
+        .where(ButcherChart.id.in_(set(chart_ids)), visible(ButcherChart, user_id))
+    )
+    return {chart.id: (chart, animal, style) for chart, animal, style in db.execute(stmt)}

@@ -69,17 +69,26 @@ def get_chart(db: Session, user: User, chart_id: str) -> schemas.Chart:
     )
 
 
+def cut_details(db: Session, user: User, cut_ids: list[str]) -> dict[str, schemas.CutDetail]:
+    """The visible cuts among `cut_ids` with their chart, in one query per kind of data."""
+    rows = list(repository.cuts_by_id(db, user.id, cut_ids).values())
+    charts = repository.charts_by_id(db, user.id, [r.chart_id for r in rows])
+    rows = [r for r in rows if r.chart_id in charts]
+    details: dict[str, schemas.CutDetail] = {}
+    for cut in _cuts(db, rows):
+        chart, animal, style = charts[next(r.chart_id for r in rows if r.id == cut.id)]
+        details[cut.id] = schemas.CutDetail(
+            **cut.model_dump(),
+            chart=schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style)),
+        )
+    return details
+
+
 def get_cut(db: Session, user: User, cut_id: str) -> schemas.CutDetail:
-    row = repository.cut(db, user.id, cut_id)
-    found = repository.chart_with_style(db, user.id, row.chart_id) if row else None
-    if row is None or found is None:
+    detail = cut_details(db, user, [cut_id]).get(cut_id)
+    if detail is None:
         raise NotFound("Cut not found")
-    chart, animal, style = found
-    (cut,) = _cuts(db, [row])
-    return schemas.CutDetail(
-        **cut.model_dump(),
-        chart=schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style)),
-    )
+    return detail
 
 
 def search(db: Session, user: User, q: str) -> schemas.SearchResult:
