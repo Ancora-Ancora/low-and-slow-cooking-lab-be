@@ -12,6 +12,7 @@ class User(Base):
     __table_args__ = (
         UniqueConstraint("issuer", "subject", name="uq_users_issuer_subject"),
         CheckConstraint("language IN ('it','en')", name="language"),
+        CheckConstraint("units IN ('metric','us')", name="units"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -20,6 +21,7 @@ class User(Base):
     email: Mapped[str | None]
     display_name: Mapped[str]
     language: Mapped[str | None]
+    units: Mapped[str] = mapped_column(server_default="metric")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_sign_in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
