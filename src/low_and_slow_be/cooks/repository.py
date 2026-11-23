@@ -21,13 +21,22 @@ def _order_clauses(order: str) -> tuple[ColumnElement, ...]:
     return _CUSTOM_ORDER
 
 
-def visible_cook(db: Session, user_id: uuid.UUID, cook_id: str) -> Cook | None:
-    """The user's cook, or None for another user's, an unknown or a malformed id."""
+def visible_cook(
+    db: Session, user_id: uuid.UUID, cook_id: str, for_update: bool = False
+) -> Cook | None:
+    """The user's cook, or None for another user's, an unknown or a malformed id.
+
+    `for_update` locks the row and reloads it: a write waits for a concurrent one, and
+    finds no cook once a concurrent delete has committed.
+    """
     try:
         cook_uuid = uuid.UUID(cook_id)
     except ValueError:
         return None
-    return db.scalars(select(Cook).where(Cook.id == cook_uuid, Cook.owner_id == user_id)).first()
+    stmt = select(Cook).where(Cook.id == cook_uuid, Cook.owner_id == user_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return db.scalars(stmt).first()
 
 
 def lock_user(db: Session, user_id: uuid.UUID) -> None:

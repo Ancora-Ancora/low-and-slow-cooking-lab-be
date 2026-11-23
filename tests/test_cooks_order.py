@@ -2,6 +2,7 @@ import threading
 import uuid
 from datetime import UTC, date, datetime
 
+import pytest
 from accounts_factory import make_user
 from catalog_factory import signed_in
 from cooks_factory import make_cook
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session as DbSession
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.cooks import repository, service
 from low_and_slow_be.cooks.models import Cook
-from low_and_slow_be.cooks.schemas import CookCreate, CookUpdate
+from low_and_slow_be.cooks.schemas import CookCreate, CookedAgain, CookUpdate
 from low_and_slow_be.core.errors import NotFound
 
 
@@ -291,6 +292,53 @@ def test_edit_of_a_cook_deleted_while_waiting_is_not_found(db_engine: Engine):
                     service.update_cook(
                         second, second.get(User, user_id), cook_id, CookUpdate(method="oven")
                     )
+                except BaseException as error:  # noqa: BLE001 - the test inspects it
+                    raised.append(error)
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        assert [type(e) for e in raised] == [NotFound]
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()
+
+
+def _patch_notes(db: DbSession, user: User, cook_id: str) -> None:
+    service.update_cook(db, user, cook_id, CookUpdate(notes="later"))
+
+
+def _cooked_again(db: DbSession, user: User, cook_id: str) -> None:
+    today = datetime.now(UTC).date()
+    service.cooked_again(db, user, cook_id, CookedAgain(day=today), today)
+
+
+@pytest.mark.parametrize("write", [_patch_notes, _cooked_again])
+def test_unlocked_write_of_a_cook_deleted_meanwhile_is_not_found(db_engine: Engine, write):
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject=f"delete-{write.__name__}")
+        cook = make_cook(setup, user, name="gone", position=1)
+        setup.commit()
+        user_id, cook_id = user.id, str(cook.id)
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        raised: list[BaseException] = []
+        try:
+            service.delete_cook(first, first.get(User, user_id), cook_id)
+
+            def other() -> None:
+                # Reads the cook (the delete is not committed yet), then waits on its row.
+                try:
+                    write(second, second.get(User, user_id), cook_id)
                 except BaseException as error:  # noqa: BLE001 - the test inspects it
                     raised.append(error)
 

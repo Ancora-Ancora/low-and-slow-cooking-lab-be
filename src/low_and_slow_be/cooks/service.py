@@ -59,8 +59,8 @@ def _responses(db: Session, user: User, rows: list[m.Cook]) -> list[schemas.Cook
     ]
 
 
-def _own_cook(db: Session, user: User, cook_id: str) -> m.Cook:
-    row = repository.visible_cook(db, user.id, cook_id)
+def _own_cook(db: Session, user: User, cook_id: str, for_update: bool = False) -> m.Cook:
+    row = repository.visible_cook(db, user.id, cook_id, for_update)
     if row is None:
         raise NotFound("Cook not found")
     return row
@@ -167,15 +167,14 @@ def get_cook(db: Session, user: User, cook_id: str) -> schemas.Cook:
 def update_cook(
     db: Session, user: User, cook_id: str, body: schemas.CookUpdate, now: datetime | None = None
 ) -> schemas.Cook:
-    row = _own_cook(db, user, cook_id)
     sent = body.model_fields_set
     if "favorite" in sent or "method" in sent:
-        # Take the lock first, then read what another device may have just changed:
-        # the favorite flag, or a cook giving the method its spelling (D2). Read the cook
-        # again rather than refresh it: another request may have deleted it meanwhile.
+        # The user lock first (the order set_order also takes: user, then cooks), so the
+        # read below sees what another device may have just changed: the favorite flag,
+        # or a cook giving the method its spelling (D2).
         repository.lock_user(db, user.id)
-        db.expire(row)
-        row = _own_cook(db, user, cook_id)
+    # Locked read: a cook deleted meanwhile answers 404, not a failed UPDATE.
+    row = _own_cook(db, user, cook_id, for_update=True)
     if "cut_id" in sent:
         _check_cut(db, user, body.cut_id)
         row.cut_id = body.cut_id
@@ -203,7 +202,7 @@ def cooked_again(
     today: date,
     now: datetime | None = None,
 ) -> schemas.Cook:
-    row = _own_cook(db, user, cook_id)
+    row = _own_cook(db, user, cook_id, for_update=True)
     _check_day(body.day, today, "day")
     sent = body.model_fields_set
     row.last_cooked = max(row.last_cooked, body.day)
