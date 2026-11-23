@@ -170,8 +170,9 @@ def update_cook(
 ) -> schemas.Cook:
     row = _own_cook(db, user, cook_id)
     sent = body.model_fields_set
-    if "favorite" in sent:
-        # Take the lock first, then read the flag another device may have just changed.
+    if "favorite" in sent or "method" in sent:
+        # Take the lock first, then read what another device may have just changed:
+        # the favorite flag, or a cook giving the method its spelling (D2).
         repository.lock_user(db, user.id)
         db.refresh(row)
     if "cut_id" in sent:

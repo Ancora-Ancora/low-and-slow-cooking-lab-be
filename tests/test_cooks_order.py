@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session as DbSession
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.cooks import service
 from low_and_slow_be.cooks.models import Cook
-from low_and_slow_be.cooks.schemas import CookUpdate
+from low_and_slow_be.cooks.schemas import CookCreate, CookUpdate
 
 
 def listed(client: TestClient, order: str | None = None) -> list[str]:
@@ -212,6 +212,46 @@ def test_concurrent_favorite_toggle_compares_after_lock(db_engine: Engine):
             # The second toggle saw the first one's favorite and changed nothing.
             assert row.favorite is True
             assert row.position == 3
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()
+
+
+def test_concurrent_method_spellings_converge(db_engine: Engine):
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject="concurrent-method")
+        cook = make_cook(setup, user, name="edited", position=1, method="oven", method_key="oven")
+        setup.commit()
+        user_id, cook_id = user.id, str(cook.id)
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        try:
+            today = datetime.now(UTC).date()
+            body = CookCreate(cut_id="beef-italian-7", method="Smoker", last_cooked=today)
+            service.create_cook(first, first.get(User, user_id), body, today)
+
+            def other() -> None:
+                # Another spelling of the same new key: it must wait for the create, then follow it.
+                service.update_cook(
+                    second, second.get(User, user_id), cook_id, CookUpdate(method="smoker")
+                )
+                second.commit()
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        with DbSession(db_engine) as check:
+            spellings = check.scalars(select(Cook.method).where(Cook.owner_id == user_id)).all()
+            assert sorted(spellings) == ["Smoker", "Smoker"]
     finally:
         with DbSession(db_engine) as cleanup:
             cleanup.execute(delete(User).where(User.id == user_id))
