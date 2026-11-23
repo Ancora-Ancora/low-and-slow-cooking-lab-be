@@ -8,6 +8,7 @@ from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import models as m
 from low_and_slow_be.catalog import repository, schemas
 from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.cooks import repository as cooks_repository
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import Conflict, ExistingRef, Forbidden, NotFound
 
@@ -69,17 +70,27 @@ def get_chart(db: Session, user: User, chart_id: str) -> schemas.Chart:
     )
 
 
+def cut_details(db: Session, user: User, cut_ids: list[str]) -> dict[str, schemas.CutDetail]:
+    """The visible cuts among `cut_ids` with their chart, in one query per kind of data."""
+    rows = list(repository.cuts_by_id(db, user.id, cut_ids).values())
+    charts = repository.charts_by_id(db, user.id, [r.chart_id for r in rows])
+    rows = [r for r in rows if r.chart_id in charts]
+    chart_of = {r.id: r.chart_id for r in rows}
+    details: dict[str, schemas.CutDetail] = {}
+    for cut in _cuts(db, rows):
+        chart, animal, style = charts[chart_of[cut.id]]
+        details[cut.id] = schemas.CutDetail(
+            **cut.model_dump(),
+            chart=schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style)),
+        )
+    return details
+
+
 def get_cut(db: Session, user: User, cut_id: str) -> schemas.CutDetail:
-    row = repository.cut(db, user.id, cut_id)
-    found = repository.chart_with_style(db, user.id, row.chart_id) if row else None
-    if row is None or found is None:
+    detail = cut_details(db, user, [cut_id]).get(cut_id)
+    if detail is None:
         raise NotFound("Cut not found")
-    chart, animal, style = found
-    (cut,) = _cuts(db, [row])
-    return schemas.CutDetail(
-        **cut.model_dump(),
-        chart=schemas.CutChart(id=chart.id, animal=_animal_ref(animal), style=_style(style)),
-    )
+    return detail
 
 
 def search(db: Session, user: User, q: str) -> schemas.SearchResult:
@@ -234,9 +245,16 @@ def rename_cut(db: Session, user: User, cut_id: str, name: str) -> schemas.CutDe
     return get_cut(db, user, row.id)
 
 
+def _refuse_if_cooked(db: Session, user: User, cut_ids: list[str]) -> None:
+    in_use = cooks_repository.count_for_cuts(db, user.id, cut_ids)
+    if in_use:
+        raise Conflict("Used by cooks", cooks_in_use=in_use)
+
+
 def delete_animal(db: Session, user: User, animal_id: str) -> None:
     """Delete a custom animal; the database cascades its chart, cuts, name keys and counters."""
     row = _own_animal(db, user, animal_id)
+    _refuse_if_cooked(db, user, repository.cut_ids_of_animal(db, row.id))
     db.execute(delete(m.Animal).where(m.Animal.id == row.id))
     db.expire_all()
 
@@ -244,5 +262,6 @@ def delete_animal(db: Session, user: User, animal_id: str) -> None:
 def delete_cut(db: Session, user: User, cut_id: str) -> None:
     """Delete a custom cut. The chart's counter stays, so its number is never reused."""
     row = _own_cut(db, user, cut_id)
+    _refuse_if_cooked(db, user, [row.id])
     db.execute(delete(m.Cut).where(m.Cut.id == row.id))
     db.expire_all()

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
 
 from low_and_slow_be.accounts.models import User
-from low_and_slow_be.catalog.models import Animal, ButcherChart
+from low_and_slow_be.catalog.models import Animal, ButcherChart, Cut
 
 
 def signed_in(client: TestClient, db: DbSession, subject: str) -> User:
@@ -35,3 +35,20 @@ def add_custom_animal(db: DbSession, user: User, name: str) -> Animal:
     db.add(ButcherChart(id=animal_id, animal_id=animal_id, style_id=None, owner_id=user.id))
     db.flush()
     return animal
+
+
+def add_custom_cut(db: DbSession, user: User, animal: Animal, name: str, number: int = 1) -> Cut:
+    """Insert a custom cut in the single chart of a custom `animal`."""
+    cut = Cut(
+        id=str(uuid.uuid4()),
+        chart_id=animal.id,
+        owner_id=user.id,
+        number=number,
+        name_it=name,
+        name_en=name,
+        has_area=False,
+        created_at=datetime.now(UTC),
+    )
+    db.add(cut)
+    db.flush()
+    return cut

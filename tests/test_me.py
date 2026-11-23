@@ -44,7 +44,7 @@ def test_read_the_current_user(me_client: TestClient, db_session: DbSession):
     response = me_client.get("/api/me")
 
     assert response.status_code == 200
-    assert response.json() == {"display_name": "Matteo", "language": "it"}
+    assert response.json() == {"display_name": "Matteo", "language": "it", "units": "metric"}
 
 
 def test_expired_session_is_401(me_client: TestClient, db_session: DbSession):
@@ -74,7 +74,7 @@ def test_choose_english(me_client: TestClient, db_session: DbSession):
     patched = me_client.patch("/api/me", json={"language": "en"})
 
     assert patched.status_code == 200
-    assert patched.json() == {"display_name": "Matteo", "language": "en"}
+    assert patched.json() == {"display_name": "Matteo", "language": "en", "units": "metric"}
     assert me_client.get("/api/me").json()["language"] == "en"
 
 
@@ -85,3 +85,48 @@ def test_unsupported_language_is_422(me_client: TestClient, db_session: DbSessio
 
     assert response.status_code == 422
     assert ["body", "language"] in [e["loc"] for e in response.json()["errors"]]
+
+
+def test_units_of_new_user_metric(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW)
+
+    assert me_client.get("/api/me").json()["units"] == "metric"
+
+
+def test_patch_units_keeps_language(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW, language="it")
+
+    patched = me_client.patch("/api/me", json={"units": "us"})
+
+    assert patched.status_code == 200
+    assert patched.json()["units"] == "us"
+    assert patched.json()["language"] == "it"
+    later = me_client.get("/api/me").json()
+    assert later["units"] == "us"
+    assert later["language"] == "it"
+
+
+def test_patch_unsupported_units(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW)
+
+    response = me_client.patch("/api/me", json={"units": "imperial"})
+
+    assert response.status_code == 422
+    assert any(e["loc"][-1] == "units" for e in response.json()["errors"])
+
+
+def test_patch_empty_body_422(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW)
+
+    assert me_client.patch("/api/me", json={}).status_code == 422
+    assert me_client.patch("/api/me", json={"language": None, "units": None}).status_code == 422
+
+
+def test_patch_null_is_absent(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW, language="it")
+
+    patched = me_client.patch("/api/me", json={"language": None, "units": "us"})
+
+    assert patched.status_code == 200
+    assert patched.json()["language"] == "it"
+    assert patched.json()["units"] == "us"

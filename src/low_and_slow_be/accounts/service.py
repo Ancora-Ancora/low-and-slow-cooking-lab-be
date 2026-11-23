@@ -12,7 +12,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session as DbSession
 
 from low_and_slow_be.accounts.models import Session, SignInAttempt, User
-from low_and_slow_be.accounts.schemas import Language
+from low_and_slow_be.accounts.schemas import Language, Units
 
 if TYPE_CHECKING:
     from low_and_slow_be.accounts.oidc import OidcClient
@@ -83,8 +83,11 @@ def logout_redirect(settings: "Settings", end_session_endpoint: str | None) -> s
     return f"{end_session_endpoint}?{query}"
 
 
-def set_language(db: DbSession, user: User, language: Language) -> User:
-    user.language = language
+def update_me(db: DbSession, user: User, language: Language | None, units: Units | None) -> User:
+    if language is not None:
+        user.language = language
+    if units is not None:
+        user.units = units
     db.flush()
     return user
 
