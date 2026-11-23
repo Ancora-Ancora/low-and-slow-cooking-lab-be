@@ -55,3 +55,9 @@ def test_duplicate_conflict_has_no_cooks_in_use(client: TestClient, db_session: 
 
     assert response.status_code == 409
     assert "cooks_in_use" not in response.json()
+
+
+def test_openapi_declares_the_in_use_409_on_deletes(app_client: TestClient):
+    paths = app_client.app.openapi()["paths"]
+    for path in ("/api/catalog/cuts/{cut_id}", "/api/catalog/animals/{animal_id}"):
+        assert "409" in paths[path]["delete"]["responses"], path

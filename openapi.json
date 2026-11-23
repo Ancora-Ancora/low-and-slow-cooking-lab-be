@@ -1380,6 +1380,16 @@
             },
             "description": "Not found (or another user's addition)"
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Used by cooks; `cooks_in_use` counts them"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -1718,6 +1728,16 @@
               }
             },
             "description": "Not found (or another user's addition)"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Used by cooks; `cooks_in_use` counts them"
           },
           "422": {
             "content": {

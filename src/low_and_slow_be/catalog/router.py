@@ -17,6 +17,7 @@ def _problem(description: str) -> dict:
 R403 = {403: _problem("Catalog entries cannot be changed")}
 R404 = {404: _problem("Not found (or another user's addition)")}
 R409 = {409: _problem("Duplicate name; `existing` points at the clash")}
+R409_IN_USE = {409: _problem("Used by cooks; `cooks_in_use` counts them")}
 
 catalog_router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -93,7 +94,7 @@ def rename_animal(
 
 @catalog_router.delete(
     "/animals/{animal_id}",
-    responses={**R403, **R404},
+    responses={**R403, **R404, **R409_IN_USE},
     status_code=204,
     summary="Delete a custom animal",
 )
@@ -111,7 +112,10 @@ def rename_cut(
 
 
 @catalog_router.delete(
-    "/cuts/{cut_id}", responses={**R403, **R404}, status_code=204, summary="Delete a custom cut"
+    "/cuts/{cut_id}",
+    responses={**R403, **R404, **R409_IN_USE},
+    status_code=204,
+    summary="Delete a custom cut",
 )
 def delete_cut(cut_id: CutId, user: CurrentUser, session: SessionDep) -> None:
     service.delete_cut(session, user, cut_id)
