@@ -13,6 +13,7 @@ from low_and_slow_be.accounts.models import User
 from low_and_slow_be.cooks import repository, service
 from low_and_slow_be.cooks.models import Cook
 from low_and_slow_be.cooks.schemas import CookCreate, CookUpdate
+from low_and_slow_be.core.errors import NotFound
 
 
 def listed(client: TestClient, order: str | None = None) -> list[str]:
@@ -268,3 +269,43 @@ def test_repository_sets_positions_in_list_order(db_session: DbSession):
 
     db_session.expire_all()
     assert [db_session.get(Cook, i).position for i in (a.id, b.id, c.id)] == [2, 3, 1]
+
+
+def test_edit_of_a_cook_deleted_while_waiting_is_not_found(db_engine: Engine):
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject="concurrent-delete")
+        cook = make_cook(setup, user, name="gone", position=1)
+        setup.commit()
+        user_id, cook_id = user.id, str(cook.id)
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        raised: list[BaseException] = []
+        try:
+            repository.lock_user(first, user_id)
+            service.delete_cook(first, first.get(User, user_id), cook_id)
+
+            def other() -> None:
+                # Reads the cook (the delete is not committed yet), then waits on the user row.
+                try:
+                    service.update_cook(
+                        second, second.get(User, user_id), cook_id, CookUpdate(method="oven")
+                    )
+                except BaseException as error:  # noqa: BLE001 - the test inspects it
+                    raised.append(error)
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        assert [type(e) for e in raised] == [NotFound]
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()

@@ -171,9 +171,11 @@ def update_cook(
     sent = body.model_fields_set
     if "favorite" in sent or "method" in sent:
         # Take the lock first, then read what another device may have just changed:
-        # the favorite flag, or a cook giving the method its spelling (D2).
+        # the favorite flag, or a cook giving the method its spelling (D2). Read the cook
+        # again rather than refresh it: another request may have deleted it meanwhile.
         repository.lock_user(db, user.id)
-        db.refresh(row)
+        db.expire(row)
+        row = _own_cook(db, user, cook_id)
     if "cut_id" in sent:
         _check_cut(db, user, body.cut_id)
         row.cut_id = body.cut_id
