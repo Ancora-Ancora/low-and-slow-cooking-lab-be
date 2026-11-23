@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
@@ -156,8 +156,7 @@ def set_order(db: Session, user: User, ids: list[str]) -> None:
     flags = [i in favorites for i in ids]
     if flags != sorted(flags, reverse=True):
         raise Unprocessable("A favorite cannot come after a cook that is not", "ids")
-    for position, cook_id in enumerate(ids, start=1):
-        db.execute(update(m.Cook).where(m.Cook.id == uuid.UUID(cook_id)).values(position=position))
+    repository.set_positions(db, [uuid.UUID(i) for i in ids])
     db.expire_all()
 
 

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
@@ -254,10 +254,7 @@ def _refuse_if_cooked(db: Session, user: User, cut_ids: list[str]) -> None:
 def delete_animal(db: Session, user: User, animal_id: str) -> None:
     """Delete a custom animal; the database cascades its chart, cuts, name keys and counters."""
     row = _own_animal(db, user, animal_id)
-    cut_ids = list(
-        db.scalars(select(m.Cut.id).join(m.ButcherChart).where(m.ButcherChart.animal_id == row.id))
-    )
-    _refuse_if_cooked(db, user, cut_ids)
+    _refuse_if_cooked(db, user, repository.cut_ids_of_animal(db, row.id))
     db.execute(delete(m.Animal).where(m.Animal.id == row.id))
     db.expire_all()
 

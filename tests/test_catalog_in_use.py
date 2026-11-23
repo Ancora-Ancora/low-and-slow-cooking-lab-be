@@ -1,7 +1,12 @@
+from datetime import UTC, datetime
+
+from accounts_factory import make_user
 from catalog_factory import add_custom_animal, add_custom_cut, signed_in
 from cooks_factory import make_cook
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
+
+from low_and_slow_be.catalog import repository
 
 BASE = "/api/catalog"
 
@@ -61,3 +66,16 @@ def test_openapi_declares_the_in_use_409_on_deletes(app_client: TestClient):
     paths = app_client.app.openapi()["paths"]
     for path in ("/api/catalog/cuts/{cut_id}", "/api/catalog/animals/{animal_id}"):
         assert "409" in paths[path]["delete"]["responses"], path
+
+
+def test_repository_lists_the_cut_ids_of_an_animal(db_session: DbSession):
+    user = make_user(db_session, now=datetime.now(UTC), subject="cut-ids")
+    goat = add_custom_animal(db_session, user, "Goat")
+    other = add_custom_animal(db_session, user, "Deer")
+    shoulder = add_custom_cut(db_session, user, goat, "Shoulder")
+    leg = add_custom_cut(db_session, user, goat, "Leg", number=2)
+    add_custom_cut(db_session, user, other, "Loin")
+
+    assert sorted(repository.cut_ids_of_animal(db_session, goat.id)) == sorted(
+        [shoulder.id, leg.id]
+    )

@@ -254,3 +254,9 @@ def charts_by_id(
         .where(ButcherChart.id.in_(set(chart_ids)), visible(ButcherChart, user_id))
     )
     return {chart.id: (chart, animal, style) for chart, animal, style in db.execute(stmt)}
+
+
+def cut_ids_of_animal(db: Session, animal_id: str) -> list[str]:
+    """The ids of every cut in the animal's charts."""
+    stmt = select(Cut.id).join(ButcherChart).where(ButcherChart.animal_id == animal_id)
+    return list(db.scalars(stmt))

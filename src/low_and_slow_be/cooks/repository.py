@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
@@ -127,3 +127,9 @@ def count_for_cuts(db: Session, user_id: uuid.UUID, cut_ids: list[str]) -> int:
     """How many of the user's cooks are made of any of these cuts."""
     stmt = select(func.count()).where(Cook.owner_id == user_id, Cook.cut_id.in_(cut_ids))
     return db.scalar(stmt) or 0
+
+
+def set_positions(db: Session, ids: list[uuid.UUID]) -> None:
+    """Give each cook its 1-based place in `ids` as its position."""
+    for position, cook_id in enumerate(ids, start=1):
+        db.execute(update(Cook).where(Cook.id == cook_id).values(position=position))

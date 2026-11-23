@@ -10,7 +10,7 @@ from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session as DbSession
 
 from low_and_slow_be.accounts.models import User
-from low_and_slow_be.cooks import service
+from low_and_slow_be.cooks import repository, service
 from low_and_slow_be.cooks.models import Cook
 from low_and_slow_be.cooks.schemas import CookCreate, CookUpdate
 
@@ -256,3 +256,15 @@ def test_concurrent_method_spellings_converge(db_engine: Engine):
         with DbSession(db_engine) as cleanup:
             cleanup.execute(delete(User).where(User.id == user_id))
             cleanup.commit()
+
+
+def test_repository_sets_positions_in_list_order(db_session: DbSession):
+    user = make_user(db_session, now=datetime.now(UTC), subject="positions")
+    a = make_cook(db_session, user, name="a", position=1)
+    b = make_cook(db_session, user, name="b", position=2)
+    c = make_cook(db_session, user, name="c", position=3)
+
+    repository.set_positions(db_session, [c.id, a.id, b.id])
+
+    db_session.expire_all()
+    assert [db_session.get(Cook, i).position for i in (a.id, b.id, c.id)] == [2, 3, 1]
