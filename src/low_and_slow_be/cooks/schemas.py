@@ -125,7 +125,7 @@ class CookOrder(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    ids: list[str]
+    ids: list[str] = Field(max_length=1000)
 
 
 class CookFacets(BaseModel):

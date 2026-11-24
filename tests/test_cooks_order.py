@@ -128,6 +128,29 @@ def test_set_order_stale_409(client: TestClient, db_session: DbSession):
     assert listed(client) == ["one", "two"]
 
 
+def test_order_of_more_than_1000_ids_is_refused(client: TestClient, db_session: DbSession):
+    signed_in(client, db_session, "a")
+    response = put_order(client, [str(uuid.uuid4()) for _ in range(1001)])
+    assert response.status_code == 422
+    assert [e["loc"] for e in response.json()["errors"]] == [["body", "ids"]]
+
+
+def test_order_with_upper_case_ids_is_accepted(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    one = make_cook(db_session, user, name="one", position=1)
+    two = make_cook(db_session, user, name="two", position=2)
+    response = put_order(client, [str(two.id).upper(), str(one.id).upper()])
+    assert response.status_code == 204
+    assert listed(client, "custom") == ["two", "one"]
+
+
+def test_order_with_a_malformed_id_is_a_conflict(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    one = make_cook(db_session, user, name="one", position=1)
+    make_cook(db_session, user, name="two", position=2)
+    assert put_order(client, [str(one.id), "not-a-uuid"]).status_code == 409
+
+
 def test_set_order_favorite_after_other_422(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
     plain = make_cook(db_session, user, name="plain", position=1)

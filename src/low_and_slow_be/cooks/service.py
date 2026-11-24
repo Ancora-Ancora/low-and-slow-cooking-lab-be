@@ -150,6 +150,10 @@ def set_order(db: Session, user: User, ids: list[str]) -> None:
     """Store the custom order: favorites first, every cook of the user exactly once."""
     repository.lock_user(db, user.id)
     mine = {str(i) for i in repository.cook_ids(db, user.id)}
+    try:
+        ids = [str(uuid.UUID(i)) for i in ids]
+    except ValueError:
+        raise Conflict("The list of cooks changed; reload it") from None
     if len(set(ids)) != len(ids) or set(ids) != mine:
         raise Conflict("The list of cooks changed; reload it")
     favorites = {str(c.id) for c in repository.list_cooks(db, user.id, "custom") if c.favorite}

@@ -387,6 +387,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 1000,
             "title": "Ids",
             "type": "array"
           }
