@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from http import HTTPStatus
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -159,9 +159,15 @@ def _problem_json_only_in_openapi(app: FastAPI) -> None:
     app.openapi = openapi
 
 
-_PROBLEM_CONTENT = {PROBLEM_JSON: {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}
+PROBLEM_CONTENT = {PROBLEM_JSON: {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}
+
+
+def openapi_problem(description: str) -> dict[str, Any]:
+    """One `responses=` entry documenting an error as `application/problem+json`."""
+    return {"model": ProblemDetails, "description": description, "content": PROBLEM_CONTENT}
+
 
 ERROR_RESPONSES: dict[int | str, dict] = {
-    422: {"model": ProblemDetails, "description": "Validation error", "content": _PROBLEM_CONTENT},
-    "default": {"model": ProblemDetails, "description": "Error", "content": _PROBLEM_CONTENT},
+    422: openapi_problem("Validation error"),
+    "default": openapi_problem("Error"),
 }

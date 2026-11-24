@@ -2,27 +2,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from low_and_slow_be.catalog.router import SearchQuery
 from low_and_slow_be.cooks import schemas, service
 from low_and_slow_be.core.auth import CurrentUser
 from low_and_slow_be.core.clock import Clock, get_clock
 from low_and_slow_be.core.db import SessionDep
-from low_and_slow_be.core.errors import _PROBLEM_CONTENT, ProblemDetails
+from low_and_slow_be.core.errors import openapi_problem
+from low_and_slow_be.core.params import SearchQuery
 
-R409 = {
-    409: {
-        "model": ProblemDetails,
-        "description": "The ids are not exactly the user's cooks",
-        "content": _PROBLEM_CONTENT,
-    }
-}
-R404 = {
-    404: {
-        "model": ProblemDetails,
-        "description": "Not found (or another user's cook)",
-        "content": _PROBLEM_CONTENT,
-    }
-}
+R409 = {409: openapi_problem("The ids are not exactly the user's cooks")}
+R404 = {404: openapi_problem("Not found (or another user's cook)")}
 
 cooks_router = APIRouter(prefix="/cooks", tags=["cooks"])
 
