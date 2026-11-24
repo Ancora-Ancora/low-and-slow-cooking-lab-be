@@ -1,9 +1,13 @@
+import unicodedata
 from typing import Annotated
 
 from fastapi import Query
 from pydantic import AfterValidator
 
-from low_and_slow_be.catalog.schemas import has_control_char
+
+def has_control_char(value: str) -> bool:
+    """True when `value` has a control character (category Cc, NUL included)."""
+    return any(unicodedata.category(c) == "Cc" for c in value)
 
 
 def _trimmed_query(value: str) -> str:

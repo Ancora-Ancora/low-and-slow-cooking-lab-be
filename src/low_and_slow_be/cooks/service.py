@@ -9,11 +9,11 @@ from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import repository as catalog_repository
 from low_and_slow_be.catalog import service as catalog_service
 from low_and_slow_be.catalog.keys import name_key, search_key
-from low_and_slow_be.catalog.schemas import has_control_char
 from low_and_slow_be.cooks import models as m
 from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import Conflict, NotFound, Unprocessable
+from low_and_slow_be.core.params import has_control_char
 
 # Column scales (numeric(5,2), numeric(6,3)): values are rounded here, as PostgreSQL would on
 # write, so the answer to a save equals what a later read returns.

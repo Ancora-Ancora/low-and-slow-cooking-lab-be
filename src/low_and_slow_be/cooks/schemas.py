@@ -3,7 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from low_and_slow_be.catalog.schemas import AnimalRef, CutDetail, has_control_char
+from low_and_slow_be.catalog.schemas import AnimalRef, CutDetail
+from low_and_slow_be.core.params import has_control_char
 
 
 def _blank_to_none(value: str | None) -> str | None:

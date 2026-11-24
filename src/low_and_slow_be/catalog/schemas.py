@@ -1,6 +1,6 @@
-import unicodedata
-
 from pydantic import BaseModel, field_validator
+
+from low_and_slow_be.core.params import has_control_char
 
 
 class Names(BaseModel):
@@ -58,11 +58,6 @@ class Chart(BaseModel):
     animal: AnimalRef
     style: Style | None
     cuts: list[Cut]
-
-
-def has_control_char(value: str) -> bool:
-    """True when `value` has a control character (category Cc, NUL included)."""
-    return any(unicodedata.category(c) == "Cc" for c in value)
 
 
 class NameIn(BaseModel):
