@@ -104,13 +104,20 @@ class CookUpdate(BaseModel):
 
 
 class CookedAgain(BaseModel):
-    """Log another cooking day; `rating` and `notes` change only if sent."""
+    """Log another cooking day; `rating` and `notes` sent as null are \
+cleared, absent ones are kept."""
 
     model_config = ConfigDict(extra="forbid")
 
     day: date
-    rating: Rating = None
-    notes: Notes = None
+    rating: Rating = Field(
+        default=None,
+        description="Sent as null, the rating is cleared; absent, it is kept.",
+    )
+    notes: Notes = Field(
+        default=None,
+        description="Sent as null, the notes are cleared; absent, they are kept.",
+    )
 
 
 class CookOrder(BaseModel):

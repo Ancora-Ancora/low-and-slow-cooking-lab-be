@@ -506,7 +506,7 @@
       },
       "CookedAgain": {
         "additionalProperties": false,
-        "description": "Log another cooking day; `rating` and `notes` change only if sent.",
+        "description": "Log another cooking day; `rating` and `notes` sent as null are cleared, absent ones are kept.",
         "properties": {
           "day": {
             "format": "date",
@@ -522,6 +522,7 @@
                 "type": "null"
               }
             ],
+            "description": "Sent as null, the notes are cleared; absent, they are kept.",
             "title": "Notes"
           },
           "rating": {
@@ -535,6 +536,7 @@
                 "type": "null"
               }
             ],
+            "description": "Sent as null, the rating is cleared; absent, it is kept.",
             "title": "Rating"
           }
         },
