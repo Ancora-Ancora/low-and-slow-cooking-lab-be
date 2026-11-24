@@ -758,34 +758,20 @@
       "MeUpdate": {
         "properties": {
           "language": {
-            "anyOf": [
-              {
-                "enum": [
-                  "it",
-                  "en"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "enum": [
+              "it",
+              "en"
             ],
-            "title": "Language"
+            "title": "Language",
+            "type": "string"
           },
           "units": {
-            "anyOf": [
-              {
-                "enum": [
-                  "metric",
-                  "us"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "enum": [
+              "metric",
+              "us"
             ],
-            "title": "Units"
+            "title": "Units",
+            "type": "string"
           }
         },
         "title": "MeUpdate",

@@ -13,12 +13,12 @@ class Me(BaseModel):
 
 
 class MeUpdate(BaseModel):
-    language: Language | None = None
-    units: Units | None = None
+    language: Language = None  # type: ignore[assignment]
+    units: Units = None  # type: ignore[assignment]
 
     @model_validator(mode="after")
     def _something_to_change(self) -> "MeUpdate":
-        if self.language is None and self.units is None:
+        if not self.model_fields_set:
             raise ValueError("give language or units")
         return self
 
