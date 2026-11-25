@@ -64,7 +64,7 @@ def test_postgres_service():
 def test_toolchain():
     steps = _job()["steps"]
     assert steps[0]["uses"] == "actions/checkout@v7"
-    uv = [s for s in steps if s.get("uses") == "astral-sh/setup-uv@v10"]
+    uv = [s for s in steps if s.get("uses") == "astral-sh/setup-uv@v10.4.0"]
     assert len(uv) == 1
     assert uv[0]["with"]["version"] == "0.13.7"
     assert uv[0]["with"]["enable-cache"] is True
