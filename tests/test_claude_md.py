@@ -24,3 +24,17 @@ def test_layout_names_every_cooks_route():
             if f"{method} {path}" not in entry:
                 missing.append(f"{method} {path}")
     assert sorted(missing) == []
+
+
+def _section(title: str) -> str:
+    """The text of the `## <title>` section of CLAUDE.md, up to the next `## `."""
+    text = CLAUDE_MD.read_text()
+    start = text.index(f"## {title}\n")
+    end = text.find("\n## ", start + 1)
+    return text[start:] if end == -1 else text[start:end]
+
+
+def test_ci_section_names_the_merge_gate():
+    section = _section("CI")
+    for needed in ("gh pr checks", "--watch", ".github/workflows/ci.yml", "merge", "fe"):
+        assert needed in section

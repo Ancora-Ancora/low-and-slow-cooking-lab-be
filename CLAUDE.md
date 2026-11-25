@@ -56,6 +56,15 @@ uv run ruff check                                              # lint
 uv run ruff format                                             # format (--check to verify only)
 ```
 
+## CI
+
+`.github/workflows/ci.yml` (workflow `CI`) runs on pull requests to `develop`, on pushes to `develop` and manually. A newer push cancels the superseded run of the same pull request. Branches without a pull request are not tested.
+
+- One job, `checks` (15-minute limit), with a `postgres:18.1` service. It runs the same commands as `## Commands`: `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`.
+- `tests/test_ci_workflow.py` pins the workflow's shape: update both together.
+- Merge gate: merge a pull request only when `gh pr checks <n>` is green on its latest commit; wait with `gh pr checks <n> --watch`. GitHub does not enforce this (private repos on the Free plan have no required checks).
+- A change spanning be and fe: merge the be pull request first; the fe pull request's checks then run again against the merged be.
+
 ## Rules
 
 - Never return `502`, `503` or `504` from the be: those statuses are reserved for the proxy in front of it (FE↔BE contract).
