@@ -73,3 +73,22 @@ def test_cooked_again_notes_with_nul_is_422(client: TestClient, db_session: DbSe
     response = cooked_again(client, cook, day="2026-11-18", notes="a\u0000b")
     assert response.status_code == 422
     assert [e["loc"][-1] for e in response.json()["errors"]] == ["notes"]
+
+
+def test_cooked_again_with_null_rating_clears_it(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user, rating=4)
+    at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
+    response = cooked_again(client, cook, day="2026-11-18", rating=None)
+    assert response.status_code == 200
+    assert response.json()["rating"] is None
+    assert client.get(f"/api/cooks/{cook.id}").json()["rating"] is None
+
+
+def test_cooked_again_without_rating_keeps_it(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user, rating=4)
+    at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
+    response = cooked_again(client, cook, day="2026-11-18")
+    assert response.status_code == 200
+    assert response.json()["rating"] == 4

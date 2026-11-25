@@ -122,11 +122,31 @@ def test_patch_empty_body_422(me_client: TestClient, db_session: DbSession):
     assert me_client.patch("/api/me", json={"language": None, "units": None}).status_code == 422
 
 
-def test_patch_null_is_absent(me_client: TestClient, db_session: DbSession):
+def test_null_language_is_refused(me_client: TestClient, db_session: DbSession):
     _sign_in(me_client, db_session, last_used_at=NOW, language="it")
 
-    patched = me_client.patch("/api/me", json={"language": None, "units": "us"})
+    response = me_client.patch("/api/me", json={"language": None, "units": "us"})
 
-    assert patched.status_code == 200
-    assert patched.json()["language"] == "it"
-    assert patched.json()["units"] == "us"
+    assert response.status_code == 422
+    assert any(e["loc"][-1] == "language" for e in response.json()["errors"])
+    later = me_client.get("/api/me").json()
+    assert later["units"] == "metric"
+    assert later["language"] == "it"
+
+
+def test_null_units_is_refused(me_client: TestClient, db_session: DbSession):
+    _sign_in(me_client, db_session, last_used_at=NOW)
+
+    response = me_client.patch("/api/me", json={"units": None})
+
+    assert response.status_code == 422
+    assert any(e["loc"][-1] == "units" for e in response.json()["errors"])
+
+
+def test_me_update_schema_is_not_nullable():
+    from low_and_slow_be.main import create_app
+
+    properties = create_app().openapi()["components"]["schemas"]["MeUpdate"]["properties"]
+
+    for name in ("language", "units"):
+        assert {"type": "null"} not in properties[name].get("anyOf", [])

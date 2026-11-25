@@ -4,7 +4,7 @@ from low_and_slow_be.accounts.router import auth_router, me_router
 from low_and_slow_be.catalog.router import catalog_router
 from low_and_slow_be.cooks.router import cooks_router
 from low_and_slow_be.core.auth import require_user
-from low_and_slow_be.core.errors import _PROBLEM_CONTENT, ERROR_RESPONSES, ProblemDetails
+from low_and_slow_be.core.errors import ERROR_RESPONSES, openapi_problem
 from low_and_slow_be.health.router import router as health_router
 
 API_PREFIX = "/api"
@@ -29,13 +29,7 @@ public_router.include_router(auth_router)
 
 protected_router = APIRouter(
     dependencies=[Depends(require_user)],
-    responses={
-        401: {
-            "model": ProblemDetails,
-            "description": "Sign-in required",
-            "content": _PROBLEM_CONTENT,
-        }
-    },
+    responses={401: openapi_problem("Sign-in required")},
 )
 protected_router.include_router(me_router)
 protected_router.include_router(catalog_router)

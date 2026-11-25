@@ -387,6 +387,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 1000,
             "title": "Ids",
             "type": "array"
           }
@@ -506,7 +507,7 @@
       },
       "CookedAgain": {
         "additionalProperties": false,
-        "description": "Log another cooking day; `rating` and `notes` change only if sent.",
+        "description": "Log another cooking day; `rating` and `notes` sent as null are cleared, absent ones are kept.",
         "properties": {
           "day": {
             "format": "date",
@@ -522,6 +523,7 @@
                 "type": "null"
               }
             ],
+            "description": "Sent as null, the notes are cleared; absent, they are kept.",
             "title": "Notes"
           },
           "rating": {
@@ -535,6 +537,7 @@
                 "type": "null"
               }
             ],
+            "description": "Sent as null, the rating is cleared; absent, it is kept.",
             "title": "Rating"
           }
         },
@@ -755,34 +758,20 @@
       "MeUpdate": {
         "properties": {
           "language": {
-            "anyOf": [
-              {
-                "enum": [
-                  "it",
-                  "en"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "enum": [
+              "it",
+              "en"
             ],
-            "title": "Language"
+            "title": "Language",
+            "type": "string"
           },
           "units": {
-            "anyOf": [
-              {
-                "enum": [
-                  "metric",
-                  "us"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "enum": [
+              "metric",
+              "us"
             ],
-            "title": "Units"
+            "title": "Units",
+            "type": "string"
           }
         },
         "title": "MeUpdate",

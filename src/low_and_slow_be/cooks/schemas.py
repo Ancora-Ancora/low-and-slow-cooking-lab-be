@@ -3,7 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from low_and_slow_be.catalog.schemas import AnimalRef, CutDetail, has_control_char
+from low_and_slow_be.catalog.schemas import AnimalRef, CutDetail
+from low_and_slow_be.core.params import has_control_char
 
 
 def _blank_to_none(value: str | None) -> str | None:
@@ -104,13 +105,20 @@ class CookUpdate(BaseModel):
 
 
 class CookedAgain(BaseModel):
-    """Log another cooking day; `rating` and `notes` change only if sent."""
+    """Log another cooking day; `rating` and `notes` sent as null are \
+cleared, absent ones are kept."""
 
     model_config = ConfigDict(extra="forbid")
 
     day: date
-    rating: Rating = None
-    notes: Notes = None
+    rating: Rating = Field(
+        default=None,
+        description="Sent as null, the rating is cleared; absent, it is kept.",
+    )
+    notes: Notes = Field(
+        default=None,
+        description="Sent as null, the notes are cleared; absent, they are kept.",
+    )
 
 
 class CookOrder(BaseModel):
@@ -118,7 +126,7 @@ class CookOrder(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    ids: list[str]
+    ids: list[str] = Field(max_length=1000)
 
 
 class CookFacets(BaseModel):

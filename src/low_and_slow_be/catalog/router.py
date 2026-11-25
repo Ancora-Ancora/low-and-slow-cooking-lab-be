@@ -1,34 +1,20 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
-from pydantic import AfterValidator
+from fastapi import APIRouter, Depends, Path
 
 from low_and_slow_be.catalog import schemas, service
 from low_and_slow_be.core.auth import CurrentUser
 from low_and_slow_be.core.clock import Clock, get_clock
 from low_and_slow_be.core.db import SessionDep
-from low_and_slow_be.core.errors import _PROBLEM_CONTENT, ProblemDetails
+from low_and_slow_be.core.errors import openapi_problem
+from low_and_slow_be.core.params import SearchQuery
 
-
-def _problem(description: str) -> dict:
-    return {"model": ProblemDetails, "description": description, "content": _PROBLEM_CONTENT}
-
-
-R403 = {403: _problem("Catalog entries cannot be changed")}
-R404 = {404: _problem("Not found (or another user's addition)")}
-R409 = {409: _problem("Duplicate name; `existing` points at the clash")}
-R409_IN_USE = {409: _problem("Used by cooks; `cooks_in_use` counts them")}
+R403 = {403: openapi_problem("Catalog entries cannot be changed")}
+R404 = {404: openapi_problem("Not found (or another user's addition)")}
+R409 = {409: openapi_problem("Duplicate name; `existing` points at the clash")}
+R409_IN_USE = {409: openapi_problem("Used by cooks; `cooks_in_use` counts them")}
 
 catalog_router = APIRouter(prefix="/catalog", tags=["catalog"])
-
-
-def _trimmed_query(value: str) -> str:
-    value = value.strip()
-    if not 1 <= len(value) <= 60:
-        raise ValueError("q must be 1 to 60 characters long")
-    if schemas.has_control_char(value):
-        raise ValueError("q must not contain control characters")
-    return value
 
 
 # Path ids are not pattern-checked: an id that names no visible row answers 404, whatever it
@@ -36,8 +22,6 @@ def _trimmed_query(value: str) -> str:
 ChartId = Annotated[str, Path()]
 CutId = Annotated[str, Path()]
 AnimalId = Annotated[str, Path()]
-
-SearchQuery = Annotated[str, Query(), AfterValidator(_trimmed_query)]
 
 ClockDep = Annotated[Clock, Depends(get_clock)]
 

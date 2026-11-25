@@ -9,11 +9,11 @@ from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import repository as catalog_repository
 from low_and_slow_be.catalog import service as catalog_service
 from low_and_slow_be.catalog.keys import name_key, search_key
-from low_and_slow_be.catalog.schemas import has_control_char
 from low_and_slow_be.cooks import models as m
 from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import Conflict, NotFound, Unprocessable
+from low_and_slow_be.core.params import has_control_char
 
 # Column scales (numeric(5,2), numeric(6,3)): values are rounded here, as PostgreSQL would on
 # write, so the answer to a save equals what a later read returns.
@@ -150,6 +150,10 @@ def set_order(db: Session, user: User, ids: list[str]) -> None:
     """Store the custom order: favorites first, every cook of the user exactly once."""
     repository.lock_user(db, user.id)
     mine = {str(i) for i in repository.cook_ids(db, user.id)}
+    try:
+        ids = [str(uuid.UUID(i)) for i in ids]
+    except ValueError:
+        raise Conflict("The list of cooks changed; reload it") from None
     if len(set(ids)) != len(ids) or set(ids) != mine:
         raise Conflict("The list of cooks changed; reload it")
     favorites = {str(c.id) for c in repository.list_cooks(db, user.id, "custom") if c.favorite}
