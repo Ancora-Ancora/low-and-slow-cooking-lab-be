@@ -63,7 +63,7 @@ uv run ruff format                                             # format (--check
 - One job, `checks` (15-minute limit), with a `postgres:18.1` service. It runs the same commands as `## Commands`: `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`.
 - `tests/test_ci_workflow.py` pins the workflow's shape: update both together.
 - Merge gate: merge a pull request only when `gh pr checks <n>` is green on its latest commit; wait with `gh pr checks <n> --watch`. GitHub does not enforce this (private repos on the Free plan have no required checks).
-- A change spanning be and fe: merge the be pull request first; the fe pull request's checks then run again against the merged be.
+- A change spanning be and fe: merge the be pull request first, then rerun the fe pull request's checks against the merged be (`gh run rerun <run-id>`) and wait for green before merging it.
 
 ## Rules
 

@@ -36,5 +36,11 @@ def _section(title: str) -> str:
 
 def test_ci_section_names_the_merge_gate():
     section = _section("CI")
-    for needed in ("gh pr checks", "--watch", ".github/workflows/ci.yml", "merge", "fe"):
+    for needed in (
+        "gh pr checks",
+        "--watch",
+        ".github/workflows/ci.yml",
+        "merge the be pull request first",
+        "gh run rerun",
+    ):
         assert needed in section
