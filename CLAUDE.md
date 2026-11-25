@@ -58,7 +58,7 @@ uv run ruff format                                             # format (--check
 
 ## CI
 
-`.github/workflows/ci.yml` (workflow `CI`) runs on pull requests to `develop`, on pushes to `develop` and manually. A newer push cancels the superseded run of the same pull request. Branches without a pull request are not tested.
+`.github/workflows/ci.yml` (workflow `CI`) runs on pull requests to `develop`, on pushes to `develop` and manually. A newer push cancels the superseded run of the same pull request; runs on `develop` and manual runs each have their own group and are never cancelled. Branches without a pull request are not tested.
 
 - One job, `checks` (15-minute limit), with a `postgres:18.1` service. It runs the same commands as `## Commands`: `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`.
 - `tests/test_ci_workflow.py` pins the workflow's shape: update both together.
