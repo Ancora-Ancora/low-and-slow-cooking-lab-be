@@ -44,3 +44,10 @@ def test_ci_section_names_the_merge_gate():
         "gh run rerun",
     ):
         assert needed in section
+
+
+def test_ci_section_describes_the_per_commit_concurrency_group():
+    # ci.yml keys non-PR runs on github.sha: one group per commit, not one per run.
+    section = _section("CI")
+    assert "their own group" not in section
+    assert "one group per commit" in section
