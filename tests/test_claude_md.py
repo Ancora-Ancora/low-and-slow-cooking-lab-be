@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from fastapi.routing import APIRoute
@@ -51,3 +52,13 @@ def test_ci_section_describes_the_per_commit_concurrency_group():
     section = _section("CI")
     assert "their own group" not in section
     assert "one group per commit" in section
+
+
+def test_ci_section_runs_only_commands_that_commands_lists():
+    # "the same commands as `## Commands`: `a`, `b`, ..." must be true of each one.
+    listed = re.search(r"same commands as `## Commands`: (.*?)\.(?:\s|$)", _section("CI"))
+    assert listed is not None
+    quoted = re.findall(r"`([^`]+)`", listed.group(1))
+    commands = [line.split("#")[0].strip() for line in _section("Commands").splitlines()]
+    assert quoted
+    assert [c for c in quoted if c not in commands] == []

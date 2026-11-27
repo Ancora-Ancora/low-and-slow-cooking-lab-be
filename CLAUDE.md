@@ -44,6 +44,7 @@ The defaults point at a mock OIDC provider on port 9400: run `uv run oidc-provid
 
 ```bash
 uv sync                                                        # install dependencies
+uv sync --locked                                               # install exactly from uv.lock, failing when it is out of date (CI does this)
 uv run uvicorn low_and_slow_be.main:app --reload --port 8000   # dev server
 docker compose up -d                                           # PostgreSQL (run in the orchestrator repo)
 uv run alembic upgrade head                                    # apply migrations to the dev database
@@ -53,7 +54,8 @@ uv run python -m low_and_slow_be.catalog.export                # re-export catal
 uv run oidc-provider-mock --port 9400                          # mock sign-in provider for local development
 uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
-uv run ruff format                                             # format (--check to verify only)
+uv run ruff format                                             # format
+uv run ruff format --check                                     # verify the format only (CI does this)
 ```
 
 ## CI
