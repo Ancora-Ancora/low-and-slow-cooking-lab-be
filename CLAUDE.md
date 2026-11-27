@@ -44,6 +44,7 @@ The defaults point at a mock OIDC provider on port 9400: run `uv run oidc-provid
 
 ```bash
 uv sync                                                        # install dependencies
+uv sync --locked                                               # install exactly from uv.lock, failing when it is out of date (CI does this)
 uv run uvicorn low_and_slow_be.main:app --reload --port 8000   # dev server
 docker compose up -d                                           # PostgreSQL (run in the orchestrator repo)
 uv run alembic upgrade head                                    # apply migrations to the dev database
@@ -53,8 +54,18 @@ uv run python -m low_and_slow_be.catalog.export                # re-export catal
 uv run oidc-provider-mock --port 9400                          # mock sign-in provider for local development
 uv run pytest                                                  # tests (DB tests need PostgreSQL up)
 uv run ruff check                                              # lint
-uv run ruff format                                             # format (--check to verify only)
+uv run ruff format                                             # format
+uv run ruff format --check                                     # verify the format only (CI does this)
 ```
+
+## CI
+
+`.github/workflows/ci.yml` (workflow `CI`) runs on pull requests to `develop`, on pushes to `develop` and manually. A newer push cancels the superseded run of the same pull request; runs on `develop` and manual runs are never cancelled while running: they have one group per commit (`github.sha`), so a run waits for an earlier one on the same commit, and of several runs waiting on one commit only the newest is kept. Branches without a pull request are not tested.
+
+- One job, `checks` (15-minute limit), with a `postgres:18.1` service. It runs the same commands as `## Commands`: `uv sync --locked`, `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`.
+- `tests/test_ci_workflow.py` pins the workflow's shape: update both together.
+- Merge gate: merge a pull request only when `gh pr checks <n>` is green on its latest commit; wait with `gh pr checks <n> --watch`. GitHub does not enforce this (private repos on the Free plan have no required checks).
+- A change spanning be and fe: merge the be pull request first, then rerun the fe pull request's checks against the merged be (`gh run rerun <run-id>`) and wait for green before merging it.
 
 ## Rules
 

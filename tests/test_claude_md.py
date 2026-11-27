@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from fastapi.routing import APIRoute
@@ -24,3 +25,40 @@ def test_layout_names_every_cooks_route():
             if f"{method} {path}" not in entry:
                 missing.append(f"{method} {path}")
     assert sorted(missing) == []
+
+
+def _section(title: str) -> str:
+    """The text of the `## <title>` section of CLAUDE.md, up to the next `## `."""
+    text = CLAUDE_MD.read_text()
+    start = text.index(f"## {title}\n")
+    end = text.find("\n## ", start + 1)
+    return text[start:] if end == -1 else text[start:end]
+
+
+def test_ci_section_names_the_merge_gate():
+    section = _section("CI")
+    for needed in (
+        "gh pr checks",
+        "--watch",
+        ".github/workflows/ci.yml",
+        "merge the be pull request first",
+        "gh run rerun",
+    ):
+        assert needed in section
+
+
+def test_ci_section_describes_the_per_commit_concurrency_group():
+    # ci.yml keys non-PR runs on github.sha: one group per commit, not one per run.
+    section = _section("CI")
+    assert "their own group" not in section
+    assert "one group per commit" in section
+
+
+def test_ci_section_runs_only_commands_that_commands_lists():
+    # "the same commands as `## Commands`: `a`, `b`, ..." must be true of each one.
+    listed = re.search(r"same commands as `## Commands`: (.*?)\.(?:\s|$)", _section("CI"))
+    assert listed is not None
+    quoted = re.findall(r"`([^`]+)`", listed.group(1))
+    commands = [line.split("#")[0].strip() for line in _section("Commands").splitlines()]
+    assert quoted
+    assert [c for c in quoted if c not in commands] == []
