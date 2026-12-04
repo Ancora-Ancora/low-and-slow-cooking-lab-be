@@ -65,7 +65,7 @@ def make_cook(
             .values(owner_id=user.id, cut_id=cut_id, last_number=number)
             .on_conflict_do_update(
                 index_elements=["owner_id", "cut_id"],
-                set_={"last_number": CookNumber.last_number},
+                set_={"last_number": number},
                 where=CookNumber.last_number < number,
             )
         )

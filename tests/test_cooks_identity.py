@@ -270,3 +270,10 @@ def test_merge_joins_both_notes(db_session: DbSession):
         source={"notes": "Second"},
     )
     assert merged.notes == "First\n\nSecond"
+
+
+def test_factory_number_raises_the_counter(db_session: DbSession):
+    user = make_user(db_session, now=NOW)
+    make_cook(db_session, user)  # the counter exists, at 1
+    make_cook(db_session, user, number=9)
+    assert ident.next_number(db_session, user.id, PUNTA_DI_PETTO) == 10

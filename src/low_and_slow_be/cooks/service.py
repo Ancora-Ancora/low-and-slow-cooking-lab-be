@@ -242,20 +242,24 @@ def cooked_again(
     row = _own_cook(db, user, cook_id, for_update=True)
     _check_day(body.day, today, "day")
     sent = body.model_fields_set
-    # Until the sessions get their own endpoints (349.2.3): a session on that day; a rating
-    # that is not sent is taken from the latest session, as the old endpoint kept it; a session
-    # already on that day is updated instead.
+    # Until the sessions get their own endpoints (349.2.3): a session on that day. A session
+    # already on that day is updated, only in the fields sent. A rating not sent is carried over
+    # from the latest session only into a new session that becomes the latest one.
     latest = repository.latest_sessions(db, [row.id])[row.id]
-    rating = body.rating if "rating" in sent else latest.rating
     same_day = db.scalars(
         select(m.CookingSession).where(
             m.CookingSession.cook_id == row.id, m.CookingSession.day == body.day
         )
     ).first()
     if same_day is not None:
-        same_day.rating = rating
-        same_day.updated_at = now
+        if "rating" in sent:
+            same_day.rating = body.rating
+            same_day.updated_at = now
     else:
+        if "rating" in sent:
+            rating = body.rating
+        else:
+            rating = latest.rating if body.day >= latest.day else None
         db.add(
             m.CookingSession(
                 id=uuid.uuid4(),
