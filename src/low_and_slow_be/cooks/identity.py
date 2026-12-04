@@ -188,8 +188,9 @@ def reidentify(
         if not merge:
             raise SameIdentity(other)
         db.execute(select(func.merge_cooks(other.id, cook.id)))
-        db.expunge(cook)
-        db.refresh(other)
+        # The SQL function moved the sessions and deleted `cook`: drop what the identity map
+        # still holds of them.
+        db.expire_all()
         return other
     if identity.cut_id != cook.cut_id:
         # The number first: next_number autoflushes, and the cook must not sit in the new

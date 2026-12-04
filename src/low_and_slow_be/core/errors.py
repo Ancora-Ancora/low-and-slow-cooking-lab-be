@@ -79,9 +79,10 @@ class Unprocessable(DomainError):
 
     status_code = 422
 
-    def __init__(self, detail: str, field: str) -> None:
+    def __init__(self, detail: str, field: str, *more_fields: str) -> None:
         super().__init__(detail)
         self.field = field
+        self.fields = (field, *more_fields)
 
 
 def problem_response(
@@ -122,8 +123,11 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError):
         if isinstance(exc, Unprocessable):
-            item = ValidationErrorItem(loc=["body", exc.field], msg=exc.detail, type="value_error")
-            return problem_response(exc.status_code, detail=exc.detail, errors=[item])
+            items = [
+                ValidationErrorItem(loc=["body", f], msg=exc.detail, type="value_error")
+                for f in exc.fields
+            ]
+            return problem_response(exc.status_code, detail=exc.detail, errors=items)
         if isinstance(exc, Conflict):
             return problem_response(
                 exc.status_code,

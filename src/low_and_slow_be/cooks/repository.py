@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import exists, func, or_, select, update
-from sqlalchemy.dialects.postgresql import aggregate_order_by, distinct_on
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -41,17 +41,6 @@ def _order_clauses(order: str) -> tuple[ColumnElement, ...]:
     if order == "rating":
         return (_TOTALS.c.rating.desc().nulls_last(), *_CUSTOM_ORDER)
     return _CUSTOM_ORDER
-
-
-def latest_sessions(db: Session, cook_ids: list[uuid.UUID]) -> dict[uuid.UUID, CookingSession]:
-    """The latest session of each of these cooks (every cook has at least one)."""
-    stmt = (
-        select(CookingSession)
-        .where(CookingSession.cook_id.in_(cook_ids))
-        .order_by(CookingSession.cook_id, *_LATEST_SESSION)
-        .ext(distinct_on(CookingSession.cook_id))
-    )
-    return {s.cook_id: s for s in db.scalars(stmt)}
 
 
 def cook_sessions(db: Session, cook_id: uuid.UUID) -> list[CookingSession]:

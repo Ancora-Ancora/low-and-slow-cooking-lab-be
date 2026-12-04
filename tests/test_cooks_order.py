@@ -282,7 +282,17 @@ def test_concurrent_favorite_toggle_compares_after_lock(db_engine: Engine):
 def test_concurrent_method_spellings_converge(db_engine: Engine):
     with DbSession(db_engine) as setup:
         user = make_user(setup, now=datetime.now(UTC), subject="concurrent-method")
-        cook = make_cook(setup, user, name="edited", position=1, method="oven", method_key="oven")
+        cook = make_cook(
+            setup,
+            user,
+            name="edited",
+            position=1,
+            method="oven",
+            method_key="oven",
+            cooking_temperature_c=100,
+            core_temperature_c=90,
+            cooking_time_min=30,
+        )
         setup.commit()
         user_id, cook_id = user.id, str(cook.id)
     try:

@@ -183,6 +183,31 @@ def get_cook(db: Session, user: User, cook_id: str) -> schemas.CookDetail:
 _IDENTITY_FIELDS = frozenset(
     {"cut_id", "method", "cooking_temperature_c", "core_temperature_c", "cooking_time_min"}
 )
+_PARAMETERS = ("cooking_temperature_c", "core_temperature_c", "cooking_time_min")
+
+
+def _edited_identity(row: m.Cook, body: schemas.CookUpdate) -> identity.Identity:
+    """The identity `row` gets from the fields sent; 422 when a parameter would be missing."""
+    sent = body.model_fields_set
+    values = {
+        "cooking_temperature_c": _decimal("cooking_temperature_c", body.cooking_temperature_c)
+        if "cooking_temperature_c" in sent
+        else row.cooking_temperature_c,
+        "core_temperature_c": _decimal("core_temperature_c", body.core_temperature_c)
+        if "core_temperature_c" in sent
+        else row.core_temperature_c,
+        "cooking_time_min": body.cooking_time_min
+        if "cooking_time_min" in sent
+        else row.cooking_time_min,
+    }
+    missing = [f for f in _PARAMETERS if values[f] is None]
+    if missing:
+        raise Unprocessable("The parameter is needed to change the cook's identity", *missing)
+    return identity.Identity(
+        cut_id=body.cut_id if "cut_id" in sent else row.cut_id,
+        method=body.method if "method" in sent else row.method,
+        **values,
+    )
 
 
 def update_cook(
@@ -199,50 +224,24 @@ def update_cook(
     row = _own_cook(db, user, cook_id, for_update=True)
     if "cut_id" in sent:
         _check_cut(db, user, body.cut_id)
-    if sent & _IDENTITY_FIELDS:
-        # Raises SameIdentity (409) when another cook of the user already has the result.
-        identity.reidentify(
-            db,
-            user,
-            row,
-            identity.Identity(
-                cut_id=body.cut_id if "cut_id" in sent else row.cut_id,
-                method=body.method if "method" in sent else row.method,
-                cooking_temperature_c=(
-                    _decimal("cooking_temperature_c", body.cooking_temperature_c)
-                    if "cooking_temperature_c" in sent
-                    else row.cooking_temperature_c
-                ),
-                core_temperature_c=(
-                    _decimal("core_temperature_c", body.core_temperature_c)
-                    if "core_temperature_c" in sent
-                    else row.core_temperature_c
-                ),
-                cooking_time_min=(
-                    body.cooking_time_min if "cooking_time_min" in sent else row.cooking_time_min
-                ),
-            ),
-            merge=False,
-            now=now,
-        )
-    for field in _PLAIN_FIELDS:
-        if field in sent:
-            setattr(row, field, getattr(body, field))
-    if sent & {"weight_kg", "rating"}:
-        # Until the sessions get their own endpoints (349.2.3): the latest session.
-        latest = repository.latest_sessions(db, [row.id])[row.id]
-        if "weight_kg" in sent:
-            latest.weight_kg = _decimal("weight_kg", body.weight_kg)
-        if "rating" in sent:
-            latest.rating = body.rating
-        latest.updated_at = now
-    if "favorite" in sent and body.favorite != row.favorite:
-        # Joining a group puts the cook last in it, among the cooks of the same flag.
-        row.favorite = body.favorite
-        row.position = repository.next_position(db, user.id)
-    identity.derive(db, user, row, row.method)
-    row.updated_at = now
-    db.flush()
+    edited = _edited_identity(row, body) if sent & _IDENTITY_FIELDS else None
+    # The plain fields go first, so that a merge takes them along; a refused edit (409) undoes
+    # them with the savepoint.
+    with db.begin_nested():
+        for field in _PLAIN_FIELDS:
+            if field in sent:
+                setattr(row, field, getattr(body, field))
+        if "favorite" in sent and body.favorite != row.favorite:
+            # Joining a group puts the cook last in it, among the cooks of the same flag.
+            row.favorite = body.favorite
+            row.position = repository.next_position(db, user.id)
+        identity.derive(db, user, row, row.method)
+        row.updated_at = now
+        db.flush()
+        if edited is not None:
+            # Raises SameIdentity (409) when another cook of the user has the result and the
+            # edit does not ask to merge; with `merge`, the answer is the other cook.
+            row = identity.reidentify(db, user, row, edited, merge=body.merge, now=now)
     return _responses(db, user, [row])[0]
 
 

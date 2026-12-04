@@ -10,6 +10,7 @@ from low_and_slow_be.core.errors import openapi_problem
 from low_and_slow_be.core.params import SearchQuery
 
 R409 = {409: openapi_problem("The ids are not exactly the user's cooks")}
+R409_SAME = {409: openapi_problem("Another cook has this identity")}
 R404 = {404: openapi_problem("Not found (or another user's cook)")}
 
 cooks_router = APIRouter(prefix="/cooks", tags=["cooks"])
@@ -55,7 +56,7 @@ def get_cook(cook_id: CookId, user: CurrentUser, session: SessionDep) -> schemas
     return service.get_cook(session, user, cook_id)
 
 
-@cooks_router.patch("/{cook_id}", responses=R404, summary="Edit a cook")
+@cooks_router.patch("/{cook_id}", responses={**R404, **R409_SAME}, summary="Edit a cook")
 def update_cook(
     cook_id: CookId,
     body: schemas.CookUpdate,

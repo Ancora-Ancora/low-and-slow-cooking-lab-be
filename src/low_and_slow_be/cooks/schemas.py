@@ -114,7 +114,7 @@ class Recorded(BaseModel):
 
 
 class CookUpdate(BaseModel):
-    """Only the fields sent are applied; `null` clears an optional one."""
+    """Only the fields sent are applied; `null` clears the name or the notes."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -122,13 +122,16 @@ class CookUpdate(BaseModel):
     cut_id: str = Field(default=None)  # type: ignore[assignment]
     method: Method = Field(default=None)  # type: ignore[assignment]
     name: Name = None
-    cooking_temperature_c: CookingTemperature = None
-    cooking_time_min: CookingTime = None
-    core_temperature_c: CoreTemperature = None
-    weight_kg: Weight = None
+    cooking_temperature_c: RequiredCookingTemperature = Field(default=None)  # type: ignore[assignment]
+    core_temperature_c: RequiredCoreTemperature = Field(default=None)  # type: ignore[assignment]
+    cooking_time_min: RequiredCookingTime = Field(default=None)  # type: ignore[assignment]
     notes: Notes = None
-    rating: Rating = None
     favorite: bool = Field(default=None)  # type: ignore[assignment]
+    merge: bool = Field(
+        default=False,
+        description="When the edit gives the cook the identity of another cook, merge into it "
+        "instead of answering 409.",
+    )
 
 
 class CookOrder(BaseModel):
