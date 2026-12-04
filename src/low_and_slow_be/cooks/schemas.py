@@ -134,6 +134,24 @@ class CookUpdate(BaseModel):
     )
 
 
+class SessionUpdate(BaseModel):
+    """Only the fields sent are applied; `null` clears the weight, the rating or the notes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Not nullable: a `null` day is refused (422) instead of reaching the NOT NULL column.
+    day: date = Field(default=None)  # type: ignore[assignment]
+    weight_kg: Weight = None
+    rating: Rating = None
+    notes: Notes = None
+
+
+class SessionDeleted(BaseModel):
+    cook_deleted: bool = Field(
+        description="True when the deleted session was the cook's last: the cook went with it."
+    )
+
+
 class CookOrder(BaseModel):
     """Every cook id of the user, in the order they should be listed."""
 

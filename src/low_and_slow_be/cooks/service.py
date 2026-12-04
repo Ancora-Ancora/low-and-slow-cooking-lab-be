@@ -249,3 +249,60 @@ def delete_cook(db: Session, user: User, cook_id: str) -> None:
     row = _own_cook(db, user, cook_id)
     db.execute(delete(m.Cook).where(m.Cook.id == row.id))
     db.expire_all()
+
+
+def _own_session(
+    db: Session, user: User, cook_id: str, session_id: str, for_update: bool = False
+) -> m.CookingSession:
+    """The session, after the cook of the user it must belong to; 404 otherwise."""
+    cook = _own_cook(db, user, cook_id)
+    row = repository.cook_session(db, cook.id, session_id, for_update)
+    if row is None:
+        raise NotFound("Session not found")
+    return row
+
+
+def update_session(
+    db: Session,
+    user: User,
+    cook_id: str,
+    session_id: str,
+    body: schemas.SessionUpdate,
+    today: date,
+    now: datetime | None = None,
+) -> schemas.CookingSession:
+    sent = body.model_fields_set
+    now = now or utcnow()
+    # Locked read: a session deleted meanwhile answers 404, not a failed UPDATE.
+    row = _own_session(db, user, cook_id, session_id, for_update=True)
+    if "day" in sent:
+        _check_day(body.day, today, "day")
+        row.day = body.day
+    if "weight_kg" in sent:
+        row.weight_kg = _decimal("weight_kg", body.weight_kg)
+    if "rating" in sent:
+        row.rating = body.rating
+    if "notes" in sent:
+        row.notes = body.notes
+        row.notes_search = search_key(body.notes or "")
+    row.updated_at = now
+    db.flush()
+    return _session_response(row)
+
+
+def delete_session(
+    db: Session, user: User, cook_id: str, session_id: str
+) -> schemas.SessionDeleted:
+    """Delete a session; the cook's last one takes the cook with it, in the same transaction."""
+    # The user lock first, as record_cooking takes it: a cooking recorded meanwhile either
+    # lands before the count below, or finds the cook gone and makes a new one.
+    repository.lock_user(db, user.id)
+    row = _own_session(db, user, cook_id, session_id, for_update=True)
+    cook_id_ = row.cook_id
+    if repository.session_count(db, cook_id_) > 1:
+        db.delete(row)
+        db.flush()
+        return schemas.SessionDeleted(cook_deleted=False)
+    db.execute(delete(m.Cook).where(m.Cook.id == cook_id_))
+    db.expire_all()
+    return schemas.SessionDeleted(cook_deleted=True)

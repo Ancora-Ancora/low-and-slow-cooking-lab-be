@@ -49,6 +49,27 @@ def cook_sessions(db: Session, cook_id: uuid.UUID) -> list[CookingSession]:
     return list(db.scalars(stmt.order_by(*_LATEST_SESSION)))
 
 
+def cook_session(
+    db: Session, cook_id: uuid.UUID, session_id: str, for_update: bool = False
+) -> CookingSession | None:
+    """The session of this cook, or None for an unknown, malformed or another cook's id."""
+    try:
+        session_uuid = uuid.UUID(session_id)
+    except ValueError:
+        return None
+    stmt = select(CookingSession).where(
+        CookingSession.id == session_uuid, CookingSession.cook_id == cook_id
+    )
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    return db.scalars(stmt).first()
+
+
+def session_count(db: Session, cook_id: uuid.UUID) -> int:
+    stmt = select(func.count()).where(CookingSession.cook_id == cook_id)
+    return db.scalar(stmt) or 0
+
+
 @dataclass(frozen=True)
 class SessionAggregate:
     """What a cook's sessions add up to: average of the rated ones, latest day, count."""
