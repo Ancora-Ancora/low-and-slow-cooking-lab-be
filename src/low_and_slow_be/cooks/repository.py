@@ -1,24 +1,61 @@
 import uuid
 
 from sqlalchemy import exists, func, or_, select, update
-from sqlalchemy.dialects.postgresql import aggregate_order_by
+from sqlalchemy.dialects.postgresql import aggregate_order_by, distinct_on
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog.models import ButcherChart, Cut, NameKey
 from low_and_slow_be.catalog.repository import like_pattern, visible
-from low_and_slow_be.cooks.models import Cook
+from low_and_slow_be.cooks.models import Cook, CookingSession
 
 _CUSTOM_ORDER = (Cook.favorite.desc(), Cook.position, Cook.created_at, Cook.id)
+# The latest session of a cook: its day, then when it was written.
+_LATEST_SESSION = (
+    CookingSession.day.desc(),
+    CookingSession.created_at.desc(),
+    CookingSession.id.desc(),
+)
+
+
+def _last_cooked() -> ColumnElement:
+    return (
+        select(func.max(CookingSession.day))
+        .where(CookingSession.cook_id == Cook.id)
+        .correlate(Cook)
+        .scalar_subquery()
+    )
+
+
+def _latest_rating() -> ColumnElement:
+    return (
+        select(CookingSession.rating)
+        .where(CookingSession.cook_id == Cook.id)
+        .order_by(*_LATEST_SESSION)
+        .limit(1)
+        .correlate(Cook)
+        .scalar_subquery()
+    )
 
 
 def _order_clauses(order: str) -> tuple[ColumnElement, ...]:
     if order == "last_cooked":
-        return (Cook.last_cooked.desc(), *_CUSTOM_ORDER)
+        return (_last_cooked().desc(), *_CUSTOM_ORDER)
     if order == "rating":
-        return (Cook.rating.desc().nulls_last(), *_CUSTOM_ORDER)
+        return (_latest_rating().desc().nulls_last(), *_CUSTOM_ORDER)
     return _CUSTOM_ORDER
+
+
+def latest_sessions(db: Session, cook_ids: list[uuid.UUID]) -> dict[uuid.UUID, CookingSession]:
+    """The latest session of each of these cooks (every cook has at least one)."""
+    stmt = (
+        select(CookingSession)
+        .where(CookingSession.cook_id.in_(cook_ids))
+        .order_by(CookingSession.cook_id, *_LATEST_SESSION)
+        .ext(distinct_on(CookingSession.cook_id))
+    )
+    return {s.cook_id: s for s in db.scalars(stmt)}
 
 
 def visible_cook(

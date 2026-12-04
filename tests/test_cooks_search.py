@@ -1,5 +1,5 @@
 from catalog_factory import signed_in
-from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook
+from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook, make_session
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
 
@@ -116,8 +116,9 @@ def test_search_text_without_searchable_characters_matches_no_cook(
 
 def test_search_keeps_requested_order(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    make_cook(db_session, user, name="low", position=1, rating=2)
-    make_cook(db_session, user, name="high", position=2, rating=5)
+    for name, position, rating in (("low", 1, 2), ("high", 2, 5)):
+        cook = make_cook(db_session, user, name=name, position=position, sessions=0)
+        make_session(db_session, cook, rating=rating)
     assert found(client, q="smoker", order="rating") == ["high", "low"]
 
 

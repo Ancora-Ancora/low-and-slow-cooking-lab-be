@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from catalog_factory import signed_in
-from cooks_factory import make_cook
+from cooks_factory import make_cook, make_session
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
 
@@ -18,7 +18,8 @@ def at(client: TestClient, moment: datetime) -> None:
 
 def test_cooked_again_moves_forward_and_sets_rating(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    cook = make_cook(db_session, user, rating=3, notes="Juicy")
+    cook = make_cook(db_session, user, notes="Juicy", sessions=0)
+    make_session(db_session, cook, rating=3)
     at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
     response = cooked_again(client, cook, day="2026-11-18", rating=5)
     assert response.status_code == 200
@@ -39,7 +40,8 @@ def test_earlier_day_keeps_last_cooked(client: TestClient, db_session: DbSession
 
 def test_without_notes_keeps_notes(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    cook = make_cook(db_session, user, notes="Juicy", rating=4)
+    cook = make_cook(db_session, user, notes="Juicy", sessions=0)
+    make_session(db_session, cook, rating=4)
     at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
     body = cooked_again(client, cook, day="2026-11-16").json()
     assert body["notes"] == "Juicy"
@@ -77,7 +79,8 @@ def test_cooked_again_notes_with_nul_is_422(client: TestClient, db_session: DbSe
 
 def test_cooked_again_with_null_rating_clears_it(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    cook = make_cook(db_session, user, rating=4)
+    cook = make_cook(db_session, user, sessions=0)
+    make_session(db_session, cook, rating=4)
     at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
     response = cooked_again(client, cook, day="2026-11-18", rating=None)
     assert response.status_code == 200
@@ -87,7 +90,8 @@ def test_cooked_again_with_null_rating_clears_it(client: TestClient, db_session:
 
 def test_cooked_again_without_rating_keeps_it(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    cook = make_cook(db_session, user, rating=4)
+    cook = make_cook(db_session, user, sessions=0)
+    make_session(db_session, cook, rating=4)
     at(client, datetime(2026, 11, 19, 12, 0, tzinfo=UTC))
     response = cooked_again(client, cook, day="2026-11-18")
     assert response.status_code == 200

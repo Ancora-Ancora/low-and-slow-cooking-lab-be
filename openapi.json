@@ -856,6 +856,28 @@
               }
             ]
           },
+          "same_cook_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same Cook Id"
+          },
+          "same_cook_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same Cook Number"
+          },
           "status": {
             "title": "Status",
             "type": "integer"

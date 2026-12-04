@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 from catalog_factory import add_custom_animal, add_custom_cut, signed_in
-from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook
+from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook, make_session
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
 
@@ -203,7 +203,8 @@ def test_patch_does_not_move_last_cooked(client: TestClient, db_session: DbSessi
 
 def test_patch_clears_rating_and_leaves_the_rest(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    cook = make_cook(db_session, user, rating=4, weight_kg=2.5, name="Sunday")
+    cook = make_cook(db_session, user, name="Sunday", sessions=0)
+    make_session(db_session, cook, rating=4, weight_kg=2.5)
     body = client.patch(f"/api/cooks/{cook.id}", json={"rating": None}).json()
     assert body["rating"] is None
     assert body["weight_kg"] == 2.5
@@ -279,7 +280,7 @@ def test_method_spelling_excludes_self(client: TestClient, db_session: DbSession
 def test_new_cooks_take_the_next_position(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
     first = create(client).json()["id"]
-    second = create(client).json()["id"]
+    second = create(client, cooking_time_min=60).json()["id"]
     assert [visible_cook(db_session, user.id, i).position for i in (first, second)] == [1, 2]
 
 

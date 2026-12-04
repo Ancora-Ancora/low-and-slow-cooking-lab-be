@@ -2,15 +2,15 @@ import uuid
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import repository as catalog_repository
 from low_and_slow_be.catalog import service as catalog_service
 from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.cooks import identity, repository, schemas
 from low_and_slow_be.cooks import models as m
-from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import Conflict, NotFound, Unprocessable
 from low_and_slow_be.core.params import has_control_char
@@ -23,7 +23,7 @@ _SCALES = {
     "weight_kg": Decimal("0.001"),
 }
 _DECIMAL_FIELDS = tuple(_SCALES)
-_PLAIN_FIELDS = ("name", "cooking_time_min", "notes", "rating")
+_PLAIN_FIELDS = ("name", "notes")
 
 
 def _decimal(field: str, value: float | None) -> Decimal | None:
@@ -38,6 +38,7 @@ def _number(value: Decimal | None) -> float | None:
 
 def _responses(db: Session, user: User, rows: list[m.Cook]) -> list[schemas.Cook]:
     cuts = catalog_service.cut_details(db, user, [r.cut_id for r in rows])
+    latest = repository.latest_sessions(db, [r.id for r in rows])
     return [
         schemas.Cook(
             id=str(r.id),
@@ -47,11 +48,11 @@ def _responses(db: Session, user: User, rows: list[m.Cook]) -> list[schemas.Cook
             cooking_temperature_c=_number(r.cooking_temperature_c),
             cooking_time_min=r.cooking_time_min,
             core_temperature_c=_number(r.core_temperature_c),
-            weight_kg=_number(r.weight_kg),
+            weight_kg=_number(latest[r.id].weight_kg),
             notes=r.notes,
-            rating=r.rating,
+            rating=latest[r.id].rating,
             favorite=r.favorite,
-            last_cooked=r.last_cooked,
+            last_cooked=latest[r.id].day,
             created_at=r.created_at,
             updated_at=r.updated_at,
         )
@@ -77,42 +78,37 @@ def _check_day(day: date, today: date, field: str) -> None:
         raise Unprocessable("Cooking day is in the future", field)
 
 
-def _derive(db: Session, user: User, row: m.Cook, method: str) -> None:
-    """Set the method (the user's existing spelling wins, D2) and the stored search keys."""
-    key = name_key(method)
-    row.method_key = key
-    row.method = repository.method_spelling(db, user.id, key, row.id) or method
-    row.name_search = search_key(row.name or "")
-    row.method_search = search_key(row.method)
-    row.notes_search = search_key(row.notes or "")
-
-
 def create_cook(
     db: Session, user: User, body: schemas.CookCreate, today: date, now: datetime | None = None
 ) -> schemas.Cook:
     now = now or utcnow()
     _check_cut(db, user, body.cut_id)
     _check_day(body.last_cooked, today, "last_cooked")
-    repository.lock_user(db, user.id)
-    row = m.Cook(
-        id=uuid.uuid4(),
-        owner_id=user.id,
-        cut_id=body.cut_id,
-        name=body.name,
-        cooking_time_min=body.cooking_time_min,
-        notes=body.notes,
-        rating=body.rating,
-        favorite=False,
-        position=repository.next_position(db, user.id),
-        last_cooked=body.last_cooked,
-        created_at=now,
-        updated_at=now,
-        **{f: _decimal(f, getattr(body, f)) for f in _DECIMAL_FIELDS},
+    recorded = identity.record_cooking(
+        db,
+        user,
+        identity.Identity(
+            cut_id=body.cut_id,
+            method=body.method,
+            cooking_temperature_c=_decimal("cooking_temperature_c", body.cooking_temperature_c),
+            core_temperature_c=_decimal("core_temperature_c", body.core_temperature_c),
+            cooking_time_min=body.cooking_time_min,
+        ),
+        identity.SessionValues(
+            day=body.last_cooked,
+            weight_kg=_decimal("weight_kg", body.weight_kg),
+            rating=body.rating,
+            notes=body.notes,
+        ),
+        now,
     )
-    _derive(db, user, row, body.method)
-    db.add(row)
-    db.flush()
-    return _responses(db, user, [row])[0]
+    if recorded.new_cook:
+        # Until the new endpoints (349.2.3): the cook's name, and its notes as before.
+        recorded.cook.name = body.name
+        recorded.cook.notes = body.notes
+        identity.derive(db, user, recorded.cook, recorded.cook.method)
+        db.flush()
+    return _responses(db, user, [recorded.cook])[0]
 
 
 def list_cooks(
@@ -168,11 +164,17 @@ def get_cook(db: Session, user: User, cook_id: str) -> schemas.Cook:
     return _responses(db, user, [_own_cook(db, user, cook_id)])[0]
 
 
+_IDENTITY_FIELDS = frozenset(
+    {"cut_id", "method", "cooking_temperature_c", "core_temperature_c", "cooking_time_min"}
+)
+
+
 def update_cook(
     db: Session, user: User, cook_id: str, body: schemas.CookUpdate, now: datetime | None = None
 ) -> schemas.Cook:
     sent = body.model_fields_set
-    if "favorite" in sent or "method" in sent:
+    now = now or utcnow()
+    if "favorite" in sent or sent & _IDENTITY_FIELDS:
         # The user lock first (the order set_order also takes: user, then cooks), so the
         # read below sees what another device may have just changed: the favorite flag,
         # or a cook giving the method its spelling (D2).
@@ -181,19 +183,49 @@ def update_cook(
     row = _own_cook(db, user, cook_id, for_update=True)
     if "cut_id" in sent:
         _check_cut(db, user, body.cut_id)
-        row.cut_id = body.cut_id
+    if sent & _IDENTITY_FIELDS:
+        # Raises SameIdentity (409) when another cook of the user already has the result.
+        identity.reidentify(
+            db,
+            user,
+            row,
+            identity.Identity(
+                cut_id=body.cut_id if "cut_id" in sent else row.cut_id,
+                method=body.method if "method" in sent else row.method,
+                cooking_temperature_c=(
+                    _decimal("cooking_temperature_c", body.cooking_temperature_c)
+                    if "cooking_temperature_c" in sent
+                    else row.cooking_temperature_c
+                ),
+                core_temperature_c=(
+                    _decimal("core_temperature_c", body.core_temperature_c)
+                    if "core_temperature_c" in sent
+                    else row.core_temperature_c
+                ),
+                cooking_time_min=(
+                    body.cooking_time_min if "cooking_time_min" in sent else row.cooking_time_min
+                ),
+            ),
+            merge=False,
+            now=now,
+        )
     for field in _PLAIN_FIELDS:
         if field in sent:
             setattr(row, field, getattr(body, field))
-    for field in _DECIMAL_FIELDS:
-        if field in sent:
-            setattr(row, field, _decimal(field, getattr(body, field)))
+    if sent & {"weight_kg", "rating"}:
+        # Until the sessions get their own endpoints (349.2.3): the latest session.
+        latest = repository.latest_sessions(db, [row.id])[row.id]
+        if "weight_kg" in sent:
+            latest.weight_kg = _decimal("weight_kg", body.weight_kg)
+        if "rating" in sent:
+            latest.rating = body.rating
+        latest.updated_at = now
     if "favorite" in sent and body.favorite != row.favorite:
         # Joining a group puts the cook last in it, among the cooks of the same flag.
         row.favorite = body.favorite
         row.position = repository.next_position(db, user.id)
-    _derive(db, user, row, body.method if "method" in sent else row.method)
-    row.updated_at = now or utcnow()
+    identity.derive(db, user, row, row.method)
+    row.updated_at = now
     db.flush()
     return _responses(db, user, [row])[0]
 
@@ -206,16 +238,38 @@ def cooked_again(
     today: date,
     now: datetime | None = None,
 ) -> schemas.Cook:
+    now = now or utcnow()
     row = _own_cook(db, user, cook_id, for_update=True)
     _check_day(body.day, today, "day")
     sent = body.model_fields_set
-    row.last_cooked = max(row.last_cooked, body.day)
-    if "rating" in sent:
-        row.rating = body.rating
+    # Until the sessions get their own endpoints (349.2.3): a session on that day; a rating
+    # that is not sent is taken from the latest session, as the old endpoint kept it; a session
+    # already on that day is updated instead.
+    latest = repository.latest_sessions(db, [row.id])[row.id]
+    rating = body.rating if "rating" in sent else latest.rating
+    same_day = db.scalars(
+        select(m.CookingSession).where(
+            m.CookingSession.cook_id == row.id, m.CookingSession.day == body.day
+        )
+    ).first()
+    if same_day is not None:
+        same_day.rating = rating
+        same_day.updated_at = now
+    else:
+        db.add(
+            m.CookingSession(
+                id=uuid.uuid4(),
+                cook_id=row.id,
+                day=body.day,
+                rating=rating,
+                created_at=now,
+                updated_at=now,
+            )
+        )
     if "notes" in sent:
         row.notes = body.notes
         row.notes_search = search_key(row.notes or "")
-    row.updated_at = now or utcnow()
+    row.updated_at = now
     db.flush()
     return _responses(db, user, [row])[0]
 

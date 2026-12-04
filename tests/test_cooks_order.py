@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 import pytest
 from accounts_factory import make_user
 from catalog_factory import signed_in
-from cooks_factory import make_cook
+from cooks_factory import make_cook, make_session
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session as DbSession
@@ -41,18 +41,22 @@ def test_custom_order_favorites_first(client: TestClient, db_session: DbSession)
 def test_rating_order_unrated_last(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
     make_cook(db_session, user, name="unrated", position=1)
-    make_cook(db_session, user, name="three", position=2, rating=3)
-    make_cook(db_session, user, name="five-late", position=4, rating=5)
-    make_cook(db_session, user, name="five-early", position=3, rating=5)
+    for name, position, rating in (("three", 2, 3), ("five-late", 4, 5), ("five-early", 3, 5)):
+        cook = make_cook(db_session, user, name=name, position=position, sessions=0)
+        make_session(db_session, cook, rating=rating)
     assert listed(client, "rating") == ["five-early", "five-late", "three", "unrated"]
 
 
 def test_last_cooked_order(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    make_cook(db_session, user, name="old", position=1, last_cooked=date(2026, 1, 1))
-    make_cook(db_session, user, name="new", position=2, last_cooked=date(2026, 11, 1))
-    make_cook(db_session, user, name="same-b", position=4, last_cooked=date(2026, 5, 1))
-    make_cook(db_session, user, name="same-a", position=3, last_cooked=date(2026, 5, 1))
+    for name, position, day in (
+        ("old", 1, date(2026, 1, 1)),
+        ("new", 2, date(2026, 11, 1)),
+        ("same-b", 4, date(2026, 5, 1)),
+        ("same-a", 3, date(2026, 5, 1)),
+    ):
+        cook = make_cook(db_session, user, name=name, position=position, sessions=0)
+        make_session(db_session, cook, day=day)
     assert listed(client, "last_cooked") == ["new", "same-a", "same-b", "old"]
 
 
@@ -75,9 +79,16 @@ def test_list_without_session_401(client: TestClient):
 
 
 def create(client: TestClient, cut_id: str, name: str) -> dict:
+    # A cooking time per name keeps the cooks apart: the same identity is the same cook.
     response = client.post(
         "/api/cooks",
-        json={"cut_id": cut_id, "method": "Smoker", "last_cooked": "2026-11-15", "name": name},
+        json={
+            "cut_id": cut_id,
+            "method": "Smoker",
+            "last_cooked": "2026-11-15",
+            "name": name,
+            "cooking_time_min": ord(name[0]),
+        },
     )
     assert response.status_code == 201
     return response.json()
