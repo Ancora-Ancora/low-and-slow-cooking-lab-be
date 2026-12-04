@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from low_and_slow_be.accounts.models import User
@@ -38,26 +38,39 @@ def _number(value: Decimal | None) -> float | None:
 
 def _responses(db: Session, user: User, rows: list[m.Cook]) -> list[schemas.Cook]:
     cuts = catalog_service.cut_details(db, user, [r.cut_id for r in rows])
-    latest = repository.latest_sessions(db, [r.id for r in rows])
+    totals = repository.session_aggregates(db, [r.id for r in rows])
     return [
         schemas.Cook(
             id=str(r.id),
+            number=r.number,
             name=r.name,
             cut=cuts[r.cut_id],
             method=r.method,
             cooking_temperature_c=_number(r.cooking_temperature_c),
-            cooking_time_min=r.cooking_time_min,
             core_temperature_c=_number(r.core_temperature_c),
-            weight_kg=_number(latest[r.id].weight_kg),
+            cooking_time_min=r.cooking_time_min,
             notes=r.notes,
-            rating=latest[r.id].rating,
             favorite=r.favorite,
-            last_cooked=latest[r.id].day,
+            rating=totals[r.id].rating,
+            last_cooked=totals[r.id].last_cooked,
+            session_count=totals[r.id].session_count,
             created_at=r.created_at,
             updated_at=r.updated_at,
         )
         for r in rows
     ]
+
+
+def _session_response(row: m.CookingSession) -> schemas.CookingSession:
+    return schemas.CookingSession(
+        id=str(row.id),
+        day=row.day,
+        weight_kg=_number(row.weight_kg),
+        rating=row.rating,
+        notes=row.notes,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 def _own_cook(db: Session, user: User, cook_id: str, for_update: bool = False) -> m.Cook:
@@ -78,12 +91,12 @@ def _check_day(day: date, today: date, field: str) -> None:
         raise Unprocessable("Cooking day is in the future", field)
 
 
-def create_cook(
-    db: Session, user: User, body: schemas.CookCreate, today: date, now: datetime | None = None
-) -> schemas.Cook:
+def record_cooking(
+    db: Session, user: User, body: schemas.CookingCreate, today: date, now: datetime | None = None
+) -> schemas.Recorded:
     now = now or utcnow()
     _check_cut(db, user, body.cut_id)
-    _check_day(body.last_cooked, today, "last_cooked")
+    _check_day(body.day, today, "day")
     recorded = identity.record_cooking(
         db,
         user,
@@ -95,20 +108,18 @@ def create_cook(
             cooking_time_min=body.cooking_time_min,
         ),
         identity.SessionValues(
-            day=body.last_cooked,
+            day=body.day,
             weight_kg=_decimal("weight_kg", body.weight_kg),
             rating=body.rating,
             notes=body.notes,
         ),
         now,
     )
-    if recorded.new_cook:
-        # Until the new endpoints (349.2.3): the cook's name, and its notes as before.
-        recorded.cook.name = body.name
-        recorded.cook.notes = body.notes
-        identity.derive(db, user, recorded.cook, recorded.cook.method)
-        db.flush()
-    return _responses(db, user, [recorded.cook])[0]
+    return schemas.Recorded(
+        cook=_responses(db, user, [recorded.cook])[0],
+        session=_session_response(recorded.session),
+        new_cook=recorded.new_cook,
+    )
 
 
 def list_cooks(
@@ -225,54 +236,6 @@ def update_cook(
         row.favorite = body.favorite
         row.position = repository.next_position(db, user.id)
     identity.derive(db, user, row, row.method)
-    row.updated_at = now
-    db.flush()
-    return _responses(db, user, [row])[0]
-
-
-def cooked_again(
-    db: Session,
-    user: User,
-    cook_id: str,
-    body: schemas.CookedAgain,
-    today: date,
-    now: datetime | None = None,
-) -> schemas.Cook:
-    now = now or utcnow()
-    row = _own_cook(db, user, cook_id, for_update=True)
-    _check_day(body.day, today, "day")
-    sent = body.model_fields_set
-    # Until the sessions get their own endpoints (349.2.3): a session on that day. A session
-    # already on that day is updated, only in the fields sent. A rating not sent is carried over
-    # from the latest session only into a new session that becomes the latest one.
-    latest = repository.latest_sessions(db, [row.id])[row.id]
-    same_day = db.scalars(
-        select(m.CookingSession).where(
-            m.CookingSession.cook_id == row.id, m.CookingSession.day == body.day
-        )
-    ).first()
-    if same_day is not None:
-        if "rating" in sent:
-            same_day.rating = body.rating
-            same_day.updated_at = now
-    else:
-        if "rating" in sent:
-            rating = body.rating
-        else:
-            rating = latest.rating if body.day >= latest.day else None
-        db.add(
-            m.CookingSession(
-                id=uuid.uuid4(),
-                cook_id=row.id,
-                day=body.day,
-                rating=rating,
-                created_at=now,
-                updated_at=now,
-            )
-        )
-    if "notes" in sent:
-        row.notes = body.notes
-        row.notes_search = search_key(row.notes or "")
     row.updated_at = now
     db.flush()
     return _responses(db, user, [row])[0]

@@ -42,12 +42,12 @@ def set_order(body: schemas.CookOrder, user: CurrentUser, session: SessionDep) -
     service.set_order(session, user, body.ids)
 
 
-@cooks_router.post("", status_code=201, summary="Create a cook")
-def create_cook(
-    body: schemas.CookCreate, user: CurrentUser, session: SessionDep, clock: ClockDep
-) -> schemas.Cook:
+@cooks_router.post("/cookings", status_code=201, summary="Record a cooking")
+def record_cooking(
+    body: schemas.CookingCreate, user: CurrentUser, session: SessionDep, clock: ClockDep
+) -> schemas.Recorded:
     now = clock()
-    return service.create_cook(session, user, body, now.date(), now=now)
+    return service.record_cooking(session, user, body, now.date(), now=now)
 
 
 @cooks_router.get("/{cook_id}", responses=R404, summary="Read one cook")
@@ -64,20 +64,6 @@ def update_cook(
     clock: ClockDep,
 ) -> schemas.Cook:
     return service.update_cook(session, user, cook_id, body, now=clock())
-
-
-@cooks_router.post(
-    "/{cook_id}/cooked-again", responses=R404, summary="Log that the cook was made again"
-)
-def cooked_again(
-    cook_id: CookId,
-    body: schemas.CookedAgain,
-    user: CurrentUser,
-    session: SessionDep,
-    clock: ClockDep,
-) -> schemas.Cook:
-    now = clock()
-    return service.cooked_again(session, user, cook_id, body, now.date(), now=now)
 
 
 @cooks_router.delete("/{cook_id}", responses=R404, status_code=204, summary="Delete a cook")

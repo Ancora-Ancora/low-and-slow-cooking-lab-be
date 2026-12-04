@@ -1,3 +1,5 @@
+import itertools
+
 from catalog_factory import signed_in
 from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook, make_session
 from fastapi.testclient import TestClient
@@ -7,10 +9,25 @@ from sqlalchemy.orm import Session as DbSession
 PANCETTA = "pork-italian-11"
 
 
-def create(client: TestClient, **values):
-    body = {"cut_id": PUNTA_DI_PETTO, "method": "Smoker", "last_cooked": "2026-11-15", **values}
-    response = client.post("/api/cooks", json=body)
+_cooks = itertools.count(1)
+
+
+def create(client: TestClient, name=None, notes=None, **values):
+    """Record a cooking, then name the new cook; a cooking time of its own keeps cooks apart."""
+    body = {
+        "cut_id": PUNTA_DI_PETTO,
+        "method": "Smoker",
+        "cooking_temperature_c": 110,
+        "core_temperature_c": 93,
+        "cooking_time_min": next(_cooks),
+        "day": "2026-11-15",
+        **values,
+    }
+    response = client.post("/api/cooks/cookings", json=body)
     assert response.status_code == 201
+    cook = response.json()["cook"]
+    response = client.patch(f"/api/cooks/{cook['id']}", json={"name": name, "notes": notes})
+    assert response.status_code == 200
     return response.json()
 
 

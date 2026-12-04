@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session as DbSession
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.cooks import repository, service
 from low_and_slow_be.cooks.models import Cook
-from low_and_slow_be.cooks.schemas import CookCreate, CookedAgain, CookUpdate
+from low_and_slow_be.cooks.schemas import CookingCreate, CookUpdate
 from low_and_slow_be.core.errors import NotFound
 
 
@@ -81,17 +81,19 @@ def test_list_without_session_401(client: TestClient):
 def create(client: TestClient, cut_id: str, name: str) -> dict:
     # A cooking time per name keeps the cooks apart: the same identity is the same cook.
     response = client.post(
-        "/api/cooks",
+        "/api/cooks/cookings",
         json={
             "cut_id": cut_id,
             "method": "Smoker",
-            "last_cooked": "2026-11-15",
-            "name": name,
+            "cooking_temperature_c": 110,
+            "core_temperature_c": 93,
             "cooking_time_min": ord(name[0]),
+            "day": "2026-11-15",
         },
     )
     assert response.status_code == 201
-    return response.json()
+    cook = response.json()["cook"]
+    return client.patch(f"/api/cooks/{cook['id']}", json={"name": name}).json()
 
 
 def test_new_cook_last_among_others(client: TestClient, db_session: DbSession):
@@ -265,8 +267,15 @@ def test_concurrent_method_spellings_converge(db_engine: Engine):
         second = DbSession(db_engine)
         try:
             today = datetime.now(UTC).date()
-            body = CookCreate(cut_id="beef-italian-7", method="Smoker", last_cooked=today)
-            service.create_cook(first, first.get(User, user_id), body, today)
+            body = CookingCreate(
+                cut_id="beef-italian-7",
+                method="Smoker",
+                cooking_temperature_c=110,
+                core_temperature_c=93,
+                cooking_time_min=600,
+                day=today,
+            )
+            service.record_cooking(first, first.get(User, user_id), body, today)
 
             def other() -> None:
                 # Another spelling of the same new key: it must wait for the create, then follow it.
@@ -350,12 +359,7 @@ def _patch_notes(db: DbSession, user: User, cook_id: str) -> None:
     service.update_cook(db, user, cook_id, CookUpdate(notes="later"))
 
 
-def _cooked_again(db: DbSession, user: User, cook_id: str) -> None:
-    today = datetime.now(UTC).date()
-    service.cooked_again(db, user, cook_id, CookedAgain(day=today), today)
-
-
-@pytest.mark.parametrize("write", [_patch_notes, _cooked_again])
+@pytest.mark.parametrize("write", [_patch_notes])
 def test_unlocked_write_of_a_cook_deleted_meanwhile_is_not_found(db_engine: Engine, write):
     with DbSession(db_engine) as setup:
         user = make_user(setup, now=datetime.now(UTC), subject=f"delete-{write.__name__}")

@@ -1,4 +1,6 @@
 import uuid
+from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by, distinct_on
@@ -56,6 +58,33 @@ def latest_sessions(db: Session, cook_ids: list[uuid.UUID]) -> dict[uuid.UUID, C
         .ext(distinct_on(CookingSession.cook_id))
     )
     return {s.cook_id: s for s in db.scalars(stmt)}
+
+
+@dataclass(frozen=True)
+class SessionAggregate:
+    """What a cook's sessions add up to: average of the rated ones, latest day, count."""
+
+    rating: float | None
+    last_cooked: date
+    session_count: int
+
+
+def session_aggregates(db: Session, cook_ids: list[uuid.UUID]) -> dict[uuid.UUID, SessionAggregate]:
+    """The aggregate of each of these cooks (every cook has at least one session)."""
+    stmt = (
+        select(
+            CookingSession.cook_id,
+            func.avg(CookingSession.rating),
+            func.max(CookingSession.day),
+            func.count(),
+        )
+        .where(CookingSession.cook_id.in_(cook_ids))
+        .group_by(CookingSession.cook_id)
+    )
+    return {
+        cook_id: SessionAggregate(None if avg is None else float(avg), last, count)
+        for cook_id, avg, last, count in db.execute(stmt)
+    }
 
 
 def visible_cook(
