@@ -1,4 +1,5 @@
 import itertools
+from datetime import date
 
 from catalog_factory import signed_in
 from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook, make_session
@@ -49,6 +50,18 @@ def test_search_notes_ignores_case_and_accents(client: TestClient, db_session: D
     create(client, name="hit", notes="un'ora di riposo, così è più tenero")
     create(client, name="miss", notes="secco")
     assert found(client, q="PIU TENERO") == ["hit"]
+
+
+def test_search_in_a_sessions_notes(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    twice = make_cook(db_session, user, name="twice", sessions=0)
+    make_session(db_session, twice, notes="Più AFFUMICATO del solito")
+    make_session(db_session, twice, day=date(2026, 11, 16), notes="ancora affumicato")
+    once = make_cook(db_session, user, name="once", sessions=0)
+    make_session(db_session, once, notes="affumicato leggero")
+    miss = make_cook(db_session, user, name="miss", sessions=0)
+    make_session(db_session, miss, notes="secco")
+    assert found(client, q="affumicato") == ["twice", "once"]
 
 
 def test_search_name_and_method(client: TestClient, db_session: DbSession):

@@ -87,6 +87,10 @@ class CookingSession(BaseModel):
     updated_at: datetime
 
 
+class CookDetail(Cook):
+    sessions: list[CookingSession] = Field(description="Latest day first, then latest written.")
+
+
 class CookingCreate(BaseModel):
     """One cooking: it goes to the cook with the same cut, method and parameters."""
 

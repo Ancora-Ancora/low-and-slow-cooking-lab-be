@@ -226,7 +226,8 @@ def test_recording_answers_what_is_stored(client: TestClient, db_session: DbSess
     assert body["cook"]["cooking_temperature_c"] == 107.23
     assert body["cook"]["core_temperature_c"] == 55.56
     assert body["session"]["weight_kg"] == 1.235
-    assert body["cook"] == read
+    assert body["cook"] == {k: v for k, v in read.items() if k != "sessions"}
+    assert body["session"] in read["sessions"]
 
 
 def test_recording_is_stored_as_session_rows(client: TestClient, db_session: DbSession):

@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from catalog_factory import add_custom_animal, add_custom_cut, signed_in
 from cooks_factory import BRISKET, make_cook, make_session
@@ -17,6 +19,37 @@ def test_read_cook(client: TestClient, db_session: DbSession):
     assert body["cut"]["names"]["it"] == "Punta di petto"
     assert body["cut"]["chart"]["animal"]["id"] == "beef"
     assert body["cut"]["chart"]["style"]["id"] == "italian"
+
+
+def test_read_a_cook_with_its_sessions_latest_first(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user, sessions=0)
+    old = make_session(db_session, cook, day=date(2026, 1, 1), rating=3)
+    first = make_session(db_session, cook, day=date(2026, 5, 1))
+    second = make_session(db_session, cook, day=date(2026, 5, 1))
+    new = make_session(db_session, cook, day=date(2026, 9, 1), weight_kg=2.5, notes="n")
+    body = client.get(f"/api/cooks/{cook.id}").json()
+    assert [s["id"] for s in body["sessions"]] == [str(x.id) for x in (new, second, first, old)]
+    assert body["sessions"][0]["weight_kg"] == 2.5
+    assert body["session_count"] == 4
+    assert body["last_cooked"] == "2026-09-01"
+
+
+def test_average_of_rated_sessions(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user, sessions=0)
+    for day, rating in ((1, 5), (2, 4), (3, None)):
+        make_session(db_session, cook, day=date(2026, 1, day), rating=rating)
+    body = client.get(f"/api/cooks/{cook.id}").json()
+    assert body["rating"] == 4.5
+    assert client.get("/api/cooks").json()[0]["rating"] == 4.5
+
+
+def test_no_rated_session(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    cook = make_cook(db_session, user)
+    assert client.get(f"/api/cooks/{cook.id}").json()["rating"] is None
+    assert client.get("/api/cooks").json()[0]["rating"] is None
 
 
 def test_other_users_cook_404(client: TestClient, db_session: DbSession):
@@ -135,7 +168,7 @@ def test_patch_answers_what_is_stored(client: TestClient, db_session: DbSession)
     ).json()
     read = client.get(f"/api/cooks/{cook.id}").json()
     assert patched["cooking_temperature_c"] == 107.23
-    assert patched == read
+    assert patched == {k: v for k, v in read.items() if k != "sessions"}
 
 
 def test_update_notes_with_nul_is_422(client: TestClient, db_session: DbSession):

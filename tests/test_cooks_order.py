@@ -38,13 +38,36 @@ def test_custom_order_favorites_first(client: TestClient, db_session: DbSession)
     assert listed(client, "custom") == ["fav-2", "fav-4", "plain-1", "plain-3"]
 
 
-def test_rating_order_unrated_last(client: TestClient, db_session: DbSession):
+def test_rating_order_puts_unrated_cooks_last(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
     make_cook(db_session, user, name="unrated", position=1)
     for name, position, rating in (("three", 2, 3), ("five-late", 4, 5), ("five-early", 3, 5)):
         cook = make_cook(db_session, user, name=name, position=position, sessions=0)
         make_session(db_session, cook, rating=rating)
     assert listed(client, "rating") == ["five-early", "five-late", "three", "unrated"]
+
+
+def test_rating_order_uses_the_average(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    steady = make_cook(db_session, user, name="steady", position=1, sessions=0)
+    make_session(db_session, steady, rating=4)
+    improving = make_cook(db_session, user, name="improving", position=2, sessions=0)
+    make_session(db_session, improving, day=date(2026, 1, 1), rating=5)
+    make_session(db_session, improving, day=date(2026, 2, 1), rating=3)
+    assert listed(client, "rating") == ["steady", "improving"]  # 4.0 and 4.0: custom order
+    make_session(db_session, improving, day=date(2026, 3, 1), rating=5)
+    make_session(db_session, improving, day=date(2026, 4, 1), rating=None)  # unrated: ignored
+    assert listed(client, "rating") == ["improving", "steady"]  # 4.33 over 4.0
+
+
+def test_last_cooked_order_uses_the_latest_session(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    once = make_cook(db_session, user, name="once", position=1, sessions=0)
+    make_session(db_session, once, day=date(2026, 6, 1))
+    again = make_cook(db_session, user, name="again", position=2, sessions=0)
+    make_session(db_session, again, day=date(2026, 1, 1))
+    make_session(db_session, again, day=date(2026, 9, 1))
+    assert listed(client, "last_cooked") == ["again", "once"]
 
 
 def test_last_cooked_order(client: TestClient, db_session: DbSession):

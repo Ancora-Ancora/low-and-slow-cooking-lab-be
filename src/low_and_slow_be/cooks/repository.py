@@ -21,31 +21,25 @@ _LATEST_SESSION = (
 )
 
 
-def _last_cooked() -> ColumnElement:
-    return (
-        select(func.max(CookingSession.day))
-        .where(CookingSession.cook_id == Cook.id)
-        .correlate(Cook)
-        .scalar_subquery()
+# What each cook's sessions add up to: the one definition behind the response fields and
+# the rating and last-cooked orders.
+_TOTALS = (
+    select(
+        CookingSession.cook_id.label("cook_id"),
+        func.avg(CookingSession.rating).label("rating"),
+        func.max(CookingSession.day).label("last_cooked"),
+        func.count().label("session_count"),
     )
-
-
-def _latest_rating() -> ColumnElement:
-    return (
-        select(CookingSession.rating)
-        .where(CookingSession.cook_id == Cook.id)
-        .order_by(*_LATEST_SESSION)
-        .limit(1)
-        .correlate(Cook)
-        .scalar_subquery()
-    )
+    .group_by(CookingSession.cook_id)
+    .subquery("session_totals")
+)
 
 
 def _order_clauses(order: str) -> tuple[ColumnElement, ...]:
     if order == "last_cooked":
-        return (_last_cooked().desc(), *_CUSTOM_ORDER)
+        return (_TOTALS.c.last_cooked.desc().nulls_last(), *_CUSTOM_ORDER)
     if order == "rating":
-        return (_latest_rating().desc().nulls_last(), *_CUSTOM_ORDER)
+        return (_TOTALS.c.rating.desc().nulls_last(), *_CUSTOM_ORDER)
     return _CUSTOM_ORDER
 
 
@@ -60,6 +54,12 @@ def latest_sessions(db: Session, cook_ids: list[uuid.UUID]) -> dict[uuid.UUID, C
     return {s.cook_id: s for s in db.scalars(stmt)}
 
 
+def cook_sessions(db: Session, cook_id: uuid.UUID) -> list[CookingSession]:
+    """The cook's sessions, latest first."""
+    stmt = select(CookingSession).where(CookingSession.cook_id == cook_id)
+    return list(db.scalars(stmt.order_by(*_LATEST_SESSION)))
+
+
 @dataclass(frozen=True)
 class SessionAggregate:
     """What a cook's sessions add up to: average of the rated ones, latest day, count."""
@@ -71,16 +71,7 @@ class SessionAggregate:
 
 def session_aggregates(db: Session, cook_ids: list[uuid.UUID]) -> dict[uuid.UUID, SessionAggregate]:
     """The aggregate of each of these cooks (every cook has at least one session)."""
-    stmt = (
-        select(
-            CookingSession.cook_id,
-            func.avg(CookingSession.rating),
-            func.max(CookingSession.day),
-            func.count(),
-        )
-        .where(CookingSession.cook_id.in_(cook_ids))
-        .group_by(CookingSession.cook_id)
-    )
+    stmt = select(_TOTALS).where(_TOTALS.c.cook_id.in_(cook_ids))
     return {
         cook_id: SessionAggregate(None if avg is None else float(avg), last, count)
         for cook_id, avg, last, count in db.execute(stmt)
@@ -126,7 +117,7 @@ def method_spelling(
 
 
 def search_filter(user_id: uuid.UUID, skey: str) -> ColumnElement[bool]:
-    """Cooks whose name, method or notes, or whose cut's or animal's names, contain `skey`."""
+    """Cooks whose name, method, notes, a session's notes, cut or animal names contain `skey`."""
     pattern = like_pattern(skey)
     chart_animal = (
         select(ButcherChart.animal_id)
@@ -140,10 +131,15 @@ def search_filter(user_id: uuid.UUID, skey: str) -> ColumnElement[bool]:
         visible(NameKey, user_id),
         or_(NameKey.cut_id == Cook.cut_id, NameKey.animal_id == chart_animal),
     )
+    session_match = exists().where(
+        CookingSession.cook_id == Cook.id,
+        CookingSession.notes_search.like(pattern, escape="\\"),
+    )
     return or_(
         Cook.name_search.like(pattern, escape="\\"),
         Cook.method_search.like(pattern, escape="\\"),
         Cook.notes_search.like(pattern, escape="\\"),
+        session_match,
         catalog_match,
     )
 
@@ -158,6 +154,8 @@ def list_cooks(
     cut: str | None = None,
 ) -> list[Cook]:
     stmt = select(Cook).where(Cook.owner_id == user_id)
+    if order != "custom":
+        stmt = stmt.outerjoin(_TOTALS, _TOTALS.c.cook_id == Cook.id)
     if skey is not None:
         stmt = stmt.where(search_filter(user_id, skey))
     if animal is not None:

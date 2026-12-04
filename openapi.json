@@ -242,6 +242,144 @@
         "title": "Cook",
         "type": "object"
       },
+      "CookDetail": {
+        "properties": {
+          "cooking_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooking Temperature C"
+          },
+          "cooking_time_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooking Time Min"
+          },
+          "core_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Core Temperature C"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cut": {
+            "$ref": "#/components/schemas/CutDetail"
+          },
+          "favorite": {
+            "title": "Favorite",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_cooked": {
+            "description": "The latest session day.",
+            "format": "date",
+            "title": "Last Cooked",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average of the rated sessions, unrounded.",
+            "title": "Rating"
+          },
+          "session_count": {
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "sessions": {
+            "description": "Latest day first, then latest written.",
+            "items": {
+              "$ref": "#/components/schemas/CookingSession"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "cut",
+          "method",
+          "cooking_temperature_c",
+          "core_temperature_c",
+          "cooking_time_min",
+          "notes",
+          "favorite",
+          "rating",
+          "last_cooked",
+          "session_count",
+          "created_at",
+          "updated_at",
+          "sessions"
+        ],
+        "title": "CookDetail",
+        "type": "object"
+      },
       "CookFacets": {
         "description": "The values a user's cooks offer as filters.",
         "properties": {
@@ -2421,7 +2559,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Cook"
+                  "$ref": "#/components/schemas/CookDetail"
                 }
               }
             },

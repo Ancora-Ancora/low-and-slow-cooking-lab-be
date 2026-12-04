@@ -51,7 +51,7 @@ def record_cooking(
 
 
 @cooks_router.get("/{cook_id}", responses=R404, summary="Read one cook")
-def get_cook(cook_id: CookId, user: CurrentUser, session: SessionDep) -> schemas.Cook:
+def get_cook(cook_id: CookId, user: CurrentUser, session: SessionDep) -> schemas.CookDetail:
     return service.get_cook(session, user, cook_id)
 
 

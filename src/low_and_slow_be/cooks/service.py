@@ -171,8 +171,13 @@ def set_order(db: Session, user: User, ids: list[str]) -> None:
     db.expire_all()
 
 
-def get_cook(db: Session, user: User, cook_id: str) -> schemas.Cook:
-    return _responses(db, user, [_own_cook(db, user, cook_id)])[0]
+def get_cook(db: Session, user: User, cook_id: str) -> schemas.CookDetail:
+    row = _own_cook(db, user, cook_id)
+    cook = _responses(db, user, [row])[0]
+    sessions = repository.cook_sessions(db, row.id)
+    return schemas.CookDetail(
+        **cook.model_dump(), sessions=[_session_response(s) for s in sessions]
+    )
 
 
 _IDENTITY_FIELDS = frozenset(
