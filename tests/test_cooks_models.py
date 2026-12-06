@@ -1,8 +1,9 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 import pytest
 from accounts_factory import make_user
 from catalog_factory import add_custom_animal, add_custom_cut
+from cooks_factory import make_cook, make_session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
@@ -24,7 +25,7 @@ def _cook(user, cut) -> Cook:
         notes_search="",
         favorite=False,
         position=1,
-        last_cooked=date(2026, 11, 19),
+        number=1,
         created_at=NOW,
         updated_at=NOW,
     )
@@ -39,11 +40,9 @@ def _user_and_cut(db: DbSession):
 
 def test_rating_check_refuses_six(db_session: DbSession):
     user, cut = _user_and_cut(db_session)
-    cook = _cook(user, cut)
-    cook.rating = 6
-    db_session.add(cook)
+    cook = make_cook(db_session, user, cut.id)
     with pytest.raises(IntegrityError):
-        db_session.flush()
+        make_session(db_session, cook, rating=6)
 
 
 def test_user_units_default_metric(db_session: DbSession):

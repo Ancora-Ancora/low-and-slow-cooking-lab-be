@@ -32,6 +32,8 @@ class ProblemDetails(BaseModel):
     errors: list[ValidationErrorItem] | None = None
     existing: ExistingRef | None = None
     cooks_in_use: int | None = None
+    same_cook_id: str | None = None
+    same_cook_number: int | None = None
 
 
 class DomainError(Exception):
@@ -62,10 +64,14 @@ class Conflict(DomainError):
         detail: str,
         existing: ExistingRef | None = None,
         cooks_in_use: int | None = None,
+        same_cook_id: str | None = None,
+        same_cook_number: int | None = None,
     ) -> None:
         super().__init__(detail)
         self.existing = existing
         self.cooks_in_use = cooks_in_use
+        self.same_cook_id = same_cook_id
+        self.same_cook_number = same_cook_number
 
 
 class Unprocessable(DomainError):
@@ -73,9 +79,10 @@ class Unprocessable(DomainError):
 
     status_code = 422
 
-    def __init__(self, detail: str, field: str) -> None:
+    def __init__(self, detail: str, field: str, *more_fields: str) -> None:
         super().__init__(detail)
         self.field = field
+        self.fields = (field, *more_fields)
 
 
 def problem_response(
@@ -85,6 +92,8 @@ def problem_response(
     headers: Mapping[str, str] | None = None,
     existing: ExistingRef | None = None,
     cooks_in_use: int | None = None,
+    same_cook_id: str | None = None,
+    same_cook_number: int | None = None,
 ) -> JSONResponse:
     # Contract: the be never answers 5xx other than 500 (the proxy owns 502/503/504), and a
     # 500 reveals no internals. Unknown statuses are not representable, so they become 500.
@@ -99,6 +108,8 @@ def problem_response(
         errors=errors if status == 422 else None,
         existing=existing if status == 409 else None,
         cooks_in_use=cooks_in_use if status == 409 else None,
+        same_cook_id=same_cook_id if status == 409 else None,
+        same_cook_number=same_cook_number if status == 409 else None,
     )
     return JSONResponse(
         problem.model_dump(mode="json", exclude_none=True),
@@ -112,14 +123,19 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError):
         if isinstance(exc, Unprocessable):
-            item = ValidationErrorItem(loc=["body", exc.field], msg=exc.detail, type="value_error")
-            return problem_response(exc.status_code, detail=exc.detail, errors=[item])
+            items = [
+                ValidationErrorItem(loc=["body", f], msg=exc.detail, type="value_error")
+                for f in exc.fields
+            ]
+            return problem_response(exc.status_code, detail=exc.detail, errors=items)
         if isinstance(exc, Conflict):
             return problem_response(
                 exc.status_code,
                 detail=exc.detail,
                 existing=exc.existing,
                 cooks_in_use=exc.cooks_in_use,
+                same_cook_id=exc.same_cook_id,
+                same_cook_number=exc.same_cook_number,
             )
         return problem_response(exc.status_code, detail=exc.detail)
 

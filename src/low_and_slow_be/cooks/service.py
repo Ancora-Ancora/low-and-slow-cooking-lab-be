@@ -9,8 +9,8 @@ from low_and_slow_be.accounts.models import User
 from low_and_slow_be.catalog import repository as catalog_repository
 from low_and_slow_be.catalog import service as catalog_service
 from low_and_slow_be.catalog.keys import name_key, search_key
+from low_and_slow_be.cooks import identity, repository, schemas
 from low_and_slow_be.cooks import models as m
-from low_and_slow_be.cooks import repository, schemas
 from low_and_slow_be.core.clock import utcnow
 from low_and_slow_be.core.errors import Conflict, NotFound, Unprocessable
 from low_and_slow_be.core.params import has_control_char
@@ -23,7 +23,7 @@ _SCALES = {
     "weight_kg": Decimal("0.001"),
 }
 _DECIMAL_FIELDS = tuple(_SCALES)
-_PLAIN_FIELDS = ("name", "cooking_time_min", "notes", "rating")
+_PLAIN_FIELDS = ("name", "notes")
 
 
 def _decimal(field: str, value: float | None) -> Decimal | None:
@@ -38,25 +38,39 @@ def _number(value: Decimal | None) -> float | None:
 
 def _responses(db: Session, user: User, rows: list[m.Cook]) -> list[schemas.Cook]:
     cuts = catalog_service.cut_details(db, user, [r.cut_id for r in rows])
+    totals = repository.session_aggregates(db, [r.id for r in rows])
     return [
         schemas.Cook(
             id=str(r.id),
+            number=r.number,
             name=r.name,
             cut=cuts[r.cut_id],
             method=r.method,
             cooking_temperature_c=_number(r.cooking_temperature_c),
-            cooking_time_min=r.cooking_time_min,
             core_temperature_c=_number(r.core_temperature_c),
-            weight_kg=_number(r.weight_kg),
+            cooking_time_min=r.cooking_time_min,
             notes=r.notes,
-            rating=r.rating,
             favorite=r.favorite,
-            last_cooked=r.last_cooked,
+            rating=totals[r.id].rating,
+            last_cooked=totals[r.id].last_cooked,
+            session_count=totals[r.id].session_count,
             created_at=r.created_at,
             updated_at=r.updated_at,
         )
         for r in rows
     ]
+
+
+def _session_response(row: m.CookingSession) -> schemas.CookingSession:
+    return schemas.CookingSession(
+        id=str(row.id),
+        day=row.day,
+        weight_kg=_number(row.weight_kg),
+        rating=row.rating,
+        notes=row.notes,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 def _own_cook(db: Session, user: User, cook_id: str, for_update: bool = False) -> m.Cook:
@@ -77,42 +91,35 @@ def _check_day(day: date, today: date, field: str) -> None:
         raise Unprocessable("Cooking day is in the future", field)
 
 
-def _derive(db: Session, user: User, row: m.Cook, method: str) -> None:
-    """Set the method (the user's existing spelling wins, D2) and the stored search keys."""
-    key = name_key(method)
-    row.method_key = key
-    row.method = repository.method_spelling(db, user.id, key, row.id) or method
-    row.name_search = search_key(row.name or "")
-    row.method_search = search_key(row.method)
-    row.notes_search = search_key(row.notes or "")
-
-
-def create_cook(
-    db: Session, user: User, body: schemas.CookCreate, today: date, now: datetime | None = None
-) -> schemas.Cook:
+def record_cooking(
+    db: Session, user: User, body: schemas.CookingCreate, today: date, now: datetime | None = None
+) -> schemas.Recorded:
     now = now or utcnow()
     _check_cut(db, user, body.cut_id)
-    _check_day(body.last_cooked, today, "last_cooked")
-    repository.lock_user(db, user.id)
-    row = m.Cook(
-        id=uuid.uuid4(),
-        owner_id=user.id,
-        cut_id=body.cut_id,
-        name=body.name,
-        cooking_time_min=body.cooking_time_min,
-        notes=body.notes,
-        rating=body.rating,
-        favorite=False,
-        position=repository.next_position(db, user.id),
-        last_cooked=body.last_cooked,
-        created_at=now,
-        updated_at=now,
-        **{f: _decimal(f, getattr(body, f)) for f in _DECIMAL_FIELDS},
+    _check_day(body.day, today, "day")
+    recorded = identity.record_cooking(
+        db,
+        user,
+        identity.Identity(
+            cut_id=body.cut_id,
+            method=body.method,
+            cooking_temperature_c=_decimal("cooking_temperature_c", body.cooking_temperature_c),
+            core_temperature_c=_decimal("core_temperature_c", body.core_temperature_c),
+            cooking_time_min=body.cooking_time_min,
+        ),
+        identity.SessionValues(
+            day=body.day,
+            weight_kg=_decimal("weight_kg", body.weight_kg),
+            rating=body.rating,
+            notes=body.notes,
+        ),
+        now,
     )
-    _derive(db, user, row, body.method)
-    db.add(row)
-    db.flush()
-    return _responses(db, user, [row])[0]
+    return schemas.Recorded(
+        cook=_responses(db, user, [recorded.cook])[0],
+        session=_session_response(recorded.session),
+        new_cook=recorded.new_cook,
+    )
 
 
 def list_cooks(
@@ -164,15 +171,51 @@ def set_order(db: Session, user: User, ids: list[str]) -> None:
     db.expire_all()
 
 
-def get_cook(db: Session, user: User, cook_id: str) -> schemas.Cook:
-    return _responses(db, user, [_own_cook(db, user, cook_id)])[0]
+def get_cook(db: Session, user: User, cook_id: str) -> schemas.CookDetail:
+    row = _own_cook(db, user, cook_id)
+    cook = _responses(db, user, [row])[0]
+    sessions = repository.cook_sessions(db, row.id)
+    return schemas.CookDetail(
+        **cook.model_dump(), sessions=[_session_response(s) for s in sessions]
+    )
+
+
+_IDENTITY_FIELDS = frozenset(
+    {"cut_id", "method", "cooking_temperature_c", "core_temperature_c", "cooking_time_min"}
+)
+_PARAMETERS = ("cooking_temperature_c", "core_temperature_c", "cooking_time_min")
+
+
+def _edited_identity(row: m.Cook, body: schemas.CookUpdate) -> identity.Identity:
+    """The identity `row` gets from the fields sent; 422 when a parameter would be missing."""
+    sent = body.model_fields_set
+    values = {
+        "cooking_temperature_c": _decimal("cooking_temperature_c", body.cooking_temperature_c)
+        if "cooking_temperature_c" in sent
+        else row.cooking_temperature_c,
+        "core_temperature_c": _decimal("core_temperature_c", body.core_temperature_c)
+        if "core_temperature_c" in sent
+        else row.core_temperature_c,
+        "cooking_time_min": body.cooking_time_min
+        if "cooking_time_min" in sent
+        else row.cooking_time_min,
+    }
+    missing = [f for f in _PARAMETERS if values[f] is None]
+    if missing:
+        raise Unprocessable("The parameter is needed to change the cook's identity", *missing)
+    return identity.Identity(
+        cut_id=body.cut_id if "cut_id" in sent else row.cut_id,
+        method=body.method if "method" in sent else row.method,
+        **values,
+    )
 
 
 def update_cook(
     db: Session, user: User, cook_id: str, body: schemas.CookUpdate, now: datetime | None = None
 ) -> schemas.Cook:
     sent = body.model_fields_set
-    if "favorite" in sent or "method" in sent:
+    now = now or utcnow()
+    if "favorite" in sent or sent & _IDENTITY_FIELDS:
         # The user lock first (the order set_order also takes: user, then cooks), so the
         # read below sees what another device may have just changed: the favorite flag,
         # or a cook giving the method its spelling (D2).
@@ -181,46 +224,86 @@ def update_cook(
     row = _own_cook(db, user, cook_id, for_update=True)
     if "cut_id" in sent:
         _check_cut(db, user, body.cut_id)
-        row.cut_id = body.cut_id
-    for field in _PLAIN_FIELDS:
-        if field in sent:
-            setattr(row, field, getattr(body, field))
-    for field in _DECIMAL_FIELDS:
-        if field in sent:
-            setattr(row, field, _decimal(field, getattr(body, field)))
-    if "favorite" in sent and body.favorite != row.favorite:
-        # Joining a group puts the cook last in it, among the cooks of the same flag.
-        row.favorite = body.favorite
-        row.position = repository.next_position(db, user.id)
-    _derive(db, user, row, body.method if "method" in sent else row.method)
-    row.updated_at = now or utcnow()
-    db.flush()
-    return _responses(db, user, [row])[0]
-
-
-def cooked_again(
-    db: Session,
-    user: User,
-    cook_id: str,
-    body: schemas.CookedAgain,
-    today: date,
-    now: datetime | None = None,
-) -> schemas.Cook:
-    row = _own_cook(db, user, cook_id, for_update=True)
-    _check_day(body.day, today, "day")
-    sent = body.model_fields_set
-    row.last_cooked = max(row.last_cooked, body.day)
-    if "rating" in sent:
-        row.rating = body.rating
-    if "notes" in sent:
-        row.notes = body.notes
-        row.notes_search = search_key(row.notes or "")
-    row.updated_at = now or utcnow()
-    db.flush()
+    edited = _edited_identity(row, body) if sent & _IDENTITY_FIELDS else None
+    # The plain fields go first, so that a merge takes them along; a refused edit (409) undoes
+    # them with the savepoint.
+    with db.begin_nested():
+        for field in _PLAIN_FIELDS:
+            if field in sent:
+                setattr(row, field, getattr(body, field))
+        if "favorite" in sent and body.favorite != row.favorite:
+            # Joining a group puts the cook last in it, among the cooks of the same flag.
+            row.favorite = body.favorite
+            row.position = repository.next_position(db, user.id)
+        identity.derive(db, user, row, row.method)
+        row.updated_at = now
+        db.flush()
+        if edited is not None:
+            # Raises SameIdentity (409) when another cook of the user has the result and the
+            # edit does not ask to merge; with `merge`, the answer is the other cook.
+            row = identity.reidentify(db, user, row, edited, merge=body.merge, now=now)
     return _responses(db, user, [row])[0]
 
 
 def delete_cook(db: Session, user: User, cook_id: str) -> None:
+    repository.lock_user(db, user.id)
     row = _own_cook(db, user, cook_id)
     db.execute(delete(m.Cook).where(m.Cook.id == row.id))
     db.expire_all()
+
+
+def _own_session(
+    db: Session, user: User, cook_id: str, session_id: str, for_update: bool = False
+) -> m.CookingSession:
+    """The session, after the cook of the user it must belong to; 404 otherwise."""
+    cook = _own_cook(db, user, cook_id)
+    row = repository.cook_session(db, cook.id, session_id, for_update)
+    if row is None:
+        raise NotFound("Session not found")
+    return row
+
+
+def update_session(
+    db: Session,
+    user: User,
+    cook_id: str,
+    session_id: str,
+    body: schemas.SessionUpdate,
+    today: date,
+    now: datetime | None = None,
+) -> schemas.CookingSession:
+    sent = body.model_fields_set
+    now = now or utcnow()
+    # Locked read: a session deleted meanwhile answers 404, not a failed UPDATE.
+    row = _own_session(db, user, cook_id, session_id, for_update=True)
+    if "day" in sent:
+        _check_day(body.day, today, "day")
+        row.day = body.day
+    if "weight_kg" in sent:
+        row.weight_kg = _decimal("weight_kg", body.weight_kg)
+    if "rating" in sent:
+        row.rating = body.rating
+    if "notes" in sent:
+        row.notes = body.notes
+        row.notes_search = search_key(body.notes or "")
+    row.updated_at = now
+    db.flush()
+    return _session_response(row)
+
+
+def delete_session(
+    db: Session, user: User, cook_id: str, session_id: str
+) -> schemas.SessionDeleted:
+    """Delete a session; the cook's last one takes the cook with it, in the same transaction."""
+    # The user lock first, as record_cooking takes it: a cooking recorded meanwhile either
+    # lands before the count below, or finds the cook gone and makes a new one.
+    repository.lock_user(db, user.id)
+    row = _own_session(db, user, cook_id, session_id, for_update=True)
+    cook_id_ = row.cook_id
+    if repository.session_count(db, cook_id_) > 1:
+        db.delete(row)
+        db.flush()
+        return schemas.SessionDeleted(cook_deleted=False)
+    db.execute(delete(m.Cook).where(m.Cook.id == cook_id_))
+    db.expire_all()
+    return schemas.SessionDeleted(cook_deleted=True)

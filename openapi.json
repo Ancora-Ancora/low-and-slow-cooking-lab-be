@@ -165,6 +165,7 @@
             "type": "string"
           },
           "last_cooked": {
+            "description": "The latest session day.",
             "format": "date",
             "title": "Last Cooked",
             "type": "string"
@@ -195,23 +196,11 @@
             ],
             "title": "Notes"
           },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
           "rating": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rating"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "weight_kg": {
             "anyOf": [
               {
                 "type": "number"
@@ -220,36 +209,44 @@
                 "type": "null"
               }
             ],
-            "title": "Weight Kg"
+            "description": "Average of the rated sessions, unrounded.",
+            "title": "Rating"
+          },
+          "session_count": {
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           }
         },
         "required": [
           "id",
+          "number",
           "name",
           "cut",
           "method",
           "cooking_temperature_c",
-          "cooking_time_min",
           "core_temperature_c",
-          "weight_kg",
+          "cooking_time_min",
           "notes",
-          "rating",
           "favorite",
+          "rating",
           "last_cooked",
+          "session_count",
           "created_at",
           "updated_at"
         ],
         "title": "Cook",
         "type": "object"
       },
-      "CookCreate": {
-        "additionalProperties": false,
+      "CookDetail": {
         "properties": {
           "cooking_temperature_c": {
             "anyOf": [
               {
-                "maximum": 500.0,
-                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -261,8 +258,6 @@
           "cooking_time_min": {
             "anyOf": [
               {
-                "maximum": 20160.0,
-                "minimum": 1.0,
                 "type": "integer"
               },
               {
@@ -274,8 +269,6 @@
           "core_temperature_c": {
             "anyOf": [
               {
-                "maximum": 150.0,
-                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -284,11 +277,24 @@
             ],
             "title": "Core Temperature C"
           },
-          "cut_id": {
-            "title": "Cut Id",
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cut": {
+            "$ref": "#/components/schemas/CutDetail"
+          },
+          "favorite": {
+            "title": "Favorite",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
             "type": "string"
           },
           "last_cooked": {
+            "description": "The latest session day.",
             "format": "date",
             "title": "Last Cooked",
             "type": "string"
@@ -319,39 +325,59 @@
             ],
             "title": "Notes"
           },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
           "rating": {
             "anyOf": [
               {
-                "maximum": 5.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rating"
-          },
-          "weight_kg": {
-            "anyOf": [
-              {
-                "maximum": 200.0,
-                "minimum": 0.01,
                 "type": "number"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Weight Kg"
+            "description": "Average of the rated sessions, unrounded.",
+            "title": "Rating"
+          },
+          "session_count": {
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "sessions": {
+            "description": "Latest day first, then latest written.",
+            "items": {
+              "$ref": "#/components/schemas/CookingSession"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           }
         },
         "required": [
-          "cut_id",
+          "id",
+          "number",
+          "name",
+          "cut",
           "method",
-          "last_cooked"
+          "cooking_temperature_c",
+          "core_temperature_c",
+          "cooking_time_min",
+          "notes",
+          "favorite",
+          "rating",
+          "last_cooked",
+          "session_count",
+          "created_at",
+          "updated_at",
+          "sessions"
         ],
-        "title": "CookCreate",
+        "title": "CookDetail",
         "type": "object"
       },
       "CookFacets": {
@@ -400,46 +426,25 @@
       },
       "CookUpdate": {
         "additionalProperties": false,
-        "description": "Only the fields sent are applied; `null` clears an optional one.",
+        "description": "Only the fields sent are applied; `null` clears the name or the notes.",
         "properties": {
           "cooking_temperature_c": {
-            "anyOf": [
-              {
-                "maximum": 500.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cooking Temperature C"
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Cooking Temperature C",
+            "type": "number"
           },
           "cooking_time_min": {
-            "anyOf": [
-              {
-                "maximum": 20160.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cooking Time Min"
+            "maximum": 20160.0,
+            "minimum": 1.0,
+            "title": "Cooking Time Min",
+            "type": "integer"
           },
           "core_temperature_c": {
-            "anyOf": [
-              {
-                "maximum": 150.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Core Temperature C"
+            "maximum": 150.0,
+            "minimum": 0.0,
+            "title": "Core Temperature C",
+            "type": "number"
           },
           "cut_id": {
             "title": "Cut Id",
@@ -447,6 +452,12 @@
           },
           "favorite": {
             "title": "Favorite",
+            "type": "boolean"
+          },
+          "merge": {
+            "default": false,
+            "description": "When the edit gives the cook the identity of another cook, merge into it instead of answering 409.",
+            "title": "Merge",
             "type": "boolean"
           },
           "method": {
@@ -463,6 +474,56 @@
               }
             ],
             "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "title": "CookUpdate",
+        "type": "object"
+      },
+      "CookingCreate": {
+        "additionalProperties": false,
+        "description": "One cooking: it goes to the cook with the same cut, method and parameters.",
+        "properties": {
+          "cooking_temperature_c": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Cooking Temperature C",
+            "type": "number"
+          },
+          "cooking_time_min": {
+            "maximum": 20160.0,
+            "minimum": 1.0,
+            "title": "Cooking Time Min",
+            "type": "integer"
+          },
+          "core_temperature_c": {
+            "maximum": 150.0,
+            "minimum": 0.0,
+            "title": "Core Temperature C",
+            "type": "number"
+          },
+          "cut_id": {
+            "title": "Cut Id",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
           },
           "notes": {
             "anyOf": [
@@ -502,16 +563,31 @@
             "title": "Weight Kg"
           }
         },
-        "title": "CookUpdate",
+        "required": [
+          "cut_id",
+          "method",
+          "cooking_temperature_c",
+          "core_temperature_c",
+          "cooking_time_min",
+          "day"
+        ],
+        "title": "CookingCreate",
         "type": "object"
       },
-      "CookedAgain": {
-        "additionalProperties": false,
-        "description": "Log another cooking day; `rating` and `notes` sent as null are cleared, absent ones are kept.",
+      "CookingSession": {
         "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
           "day": {
             "format": "date",
             "title": "Day",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
             "type": "string"
           },
           "notes": {
@@ -523,28 +599,46 @@
                 "type": "null"
               }
             ],
-            "description": "Sent as null, the notes are cleared; absent, they are kept.",
             "title": "Notes"
           },
           "rating": {
             "anyOf": [
               {
-                "maximum": 5.0,
-                "minimum": 1.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Sent as null, the rating is cleared; absent, it is kept.",
             "title": "Rating"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
           }
         },
         "required": [
-          "day"
+          "id",
+          "day",
+          "weight_kg",
+          "rating",
+          "notes",
+          "created_at",
+          "updated_at"
         ],
-        "title": "CookedAgain",
+        "title": "CookingSession",
         "type": "object"
       },
       "Cut": {
@@ -856,6 +950,28 @@
               }
             ]
           },
+          "same_cook_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same Cook Id"
+          },
+          "same_cook_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same Cook Number"
+          },
           "status": {
             "title": "Status",
             "type": "integer"
@@ -875,6 +991,27 @@
           "status"
         ],
         "title": "ProblemDetails",
+        "type": "object"
+      },
+      "Recorded": {
+        "properties": {
+          "cook": {
+            "$ref": "#/components/schemas/Cook"
+          },
+          "new_cook": {
+            "title": "New Cook",
+            "type": "boolean"
+          },
+          "session": {
+            "$ref": "#/components/schemas/CookingSession"
+          }
+        },
+        "required": [
+          "cook",
+          "session",
+          "new_cook"
+        ],
+        "title": "Recorded",
         "type": "object"
       },
       "SearchResult": {
@@ -904,6 +1041,70 @@
           "cuts"
         ],
         "title": "SearchResult",
+        "type": "object"
+      },
+      "SessionDeleted": {
+        "properties": {
+          "cook_deleted": {
+            "description": "True when the deleted session was the cook's last: the cook went with it.",
+            "title": "Cook Deleted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cook_deleted"
+        ],
+        "title": "SessionDeleted",
+        "type": "object"
+      },
+      "SessionUpdate": {
+        "additionalProperties": false,
+        "description": "Only the fields sent are applied; `null` clears the weight, the rating or the notes.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          }
+        },
+        "title": "SessionUpdate",
         "type": "object"
       },
       "Style": {
@@ -2121,14 +2322,16 @@
         "tags": [
           "cooks"
         ]
-      },
+      }
+    },
+    "/api/cooks/cookings": {
       "post": {
-        "operationId": "create_cook_api_cooks_post",
+        "operationId": "record_cooking_api_cooks_cookings_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CookCreate"
+                "$ref": "#/components/schemas/CookingCreate"
               }
             }
           },
@@ -2139,7 +2342,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Cook"
+                  "$ref": "#/components/schemas/Recorded"
                 }
               }
             },
@@ -2176,7 +2379,7 @@
             "description": "Error"
           }
         },
-        "summary": "Create a cook",
+        "summary": "Record a cooking",
         "tags": [
           "cooks"
         ]
@@ -2379,7 +2582,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Cook"
+                  "$ref": "#/components/schemas/CookDetail"
                 }
               }
             },
@@ -2485,6 +2688,16 @@
             },
             "description": "Not found (or another user's cook)"
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Another cook has this identity"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -2512,9 +2725,9 @@
         ]
       }
     },
-    "/api/cooks/{cook_id}/cooked-again": {
-      "post": {
-        "operationId": "cooked_again_api_cooks__cook_id__cooked_again_post",
+    "/api/cooks/{cook_id}/sessions/{session_id}": {
+      "delete": {
+        "operationId": "delete_session_api_cooks__cook_id__sessions__session_id__delete",
         "parameters": [
           {
             "in": "path",
@@ -2524,24 +2737,23 @@
               "title": "Cook Id",
               "type": "string"
             }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CookedAgain"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Cook"
+                  "$ref": "#/components/schemas/SessionDeleted"
                 }
               }
             },
@@ -2565,7 +2777,7 @@
                 }
               }
             },
-            "description": "Not found (or another user's cook)"
+            "description": "Not found (or not a session of the user's cook)"
           },
           "422": {
             "content": {
@@ -2588,7 +2800,96 @@
             "description": "Error"
           }
         },
-        "summary": "Log that the cook was made again",
+        "summary": "Delete a cooking session (the cook's last one deletes the cook)",
+        "tags": [
+          "cooks"
+        ]
+      },
+      "patch": {
+        "operationId": "update_session_api_cooks__cook_id__sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cook_id",
+            "required": true,
+            "schema": {
+              "title": "Cook Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookingSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Sign-in required"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found (or not a session of the user's cook)"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Edit a cooking session",
         "tags": [
           "cooks"
         ]

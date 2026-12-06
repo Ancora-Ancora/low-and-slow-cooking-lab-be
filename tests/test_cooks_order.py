@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 import pytest
 from accounts_factory import make_user
 from catalog_factory import signed_in
-from cooks_factory import make_cook
+from cooks_factory import make_cook, make_session
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session as DbSession
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session as DbSession
 from low_and_slow_be.accounts.models import User
 from low_and_slow_be.cooks import repository, service
 from low_and_slow_be.cooks.models import Cook
-from low_and_slow_be.cooks.schemas import CookCreate, CookedAgain, CookUpdate
+from low_and_slow_be.cooks.schemas import CookingCreate, CookUpdate
 from low_and_slow_be.core.errors import NotFound
 
 
@@ -38,21 +38,48 @@ def test_custom_order_favorites_first(client: TestClient, db_session: DbSession)
     assert listed(client, "custom") == ["fav-2", "fav-4", "plain-1", "plain-3"]
 
 
-def test_rating_order_unrated_last(client: TestClient, db_session: DbSession):
+def test_rating_order_puts_unrated_cooks_last(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
     make_cook(db_session, user, name="unrated", position=1)
-    make_cook(db_session, user, name="three", position=2, rating=3)
-    make_cook(db_session, user, name="five-late", position=4, rating=5)
-    make_cook(db_session, user, name="five-early", position=3, rating=5)
+    for name, position, rating in (("three", 2, 3), ("five-late", 4, 5), ("five-early", 3, 5)):
+        cook = make_cook(db_session, user, name=name, position=position, sessions=0)
+        make_session(db_session, cook, rating=rating)
     assert listed(client, "rating") == ["five-early", "five-late", "three", "unrated"]
+
+
+def test_rating_order_uses_the_average(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    steady = make_cook(db_session, user, name="steady", position=1, sessions=0)
+    make_session(db_session, steady, rating=4)
+    improving = make_cook(db_session, user, name="improving", position=2, sessions=0)
+    make_session(db_session, improving, day=date(2026, 1, 1), rating=5)
+    make_session(db_session, improving, day=date(2026, 2, 1), rating=3)
+    assert listed(client, "rating") == ["steady", "improving"]  # 4.0 and 4.0: custom order
+    make_session(db_session, improving, day=date(2026, 3, 1), rating=5)
+    make_session(db_session, improving, day=date(2026, 4, 1), rating=None)  # unrated: ignored
+    assert listed(client, "rating") == ["improving", "steady"]  # 4.33 over 4.0
+
+
+def test_last_cooked_order_uses_the_latest_session(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    once = make_cook(db_session, user, name="once", position=1, sessions=0)
+    make_session(db_session, once, day=date(2026, 6, 1))
+    again = make_cook(db_session, user, name="again", position=2, sessions=0)
+    make_session(db_session, again, day=date(2026, 1, 1))
+    make_session(db_session, again, day=date(2026, 9, 1))
+    assert listed(client, "last_cooked") == ["again", "once"]
 
 
 def test_last_cooked_order(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    make_cook(db_session, user, name="old", position=1, last_cooked=date(2026, 1, 1))
-    make_cook(db_session, user, name="new", position=2, last_cooked=date(2026, 11, 1))
-    make_cook(db_session, user, name="same-b", position=4, last_cooked=date(2026, 5, 1))
-    make_cook(db_session, user, name="same-a", position=3, last_cooked=date(2026, 5, 1))
+    for name, position, day in (
+        ("old", 1, date(2026, 1, 1)),
+        ("new", 2, date(2026, 11, 1)),
+        ("same-b", 4, date(2026, 5, 1)),
+        ("same-a", 3, date(2026, 5, 1)),
+    ):
+        cook = make_cook(db_session, user, name=name, position=position, sessions=0)
+        make_session(db_session, cook, day=day)
     assert listed(client, "last_cooked") == ["new", "same-a", "same-b", "old"]
 
 
@@ -70,17 +97,34 @@ def test_list_shows_only_own_cooks(client: TestClient, db_session: DbSession):
 
 
 def test_list_without_session_401(client: TestClient):
-    assert client.get("/api/cooks").status_code == 401
+    response = client.get("/api/cooks")
+    assert response.status_code == 401
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json() == {
+        "type": "about:blank",
+        "title": "Unauthorized",
+        "status": 401,
+        "detail": "Sign-in required",
+    }
     assert client.put("/api/cooks/order", json={"ids": []}).status_code == 401
 
 
 def create(client: TestClient, cut_id: str, name: str) -> dict:
+    # A cooking time per name keeps the cooks apart: the same identity is the same cook.
     response = client.post(
-        "/api/cooks",
-        json={"cut_id": cut_id, "method": "Smoker", "last_cooked": "2026-11-15", "name": name},
+        "/api/cooks/cookings",
+        json={
+            "cut_id": cut_id,
+            "method": "Smoker",
+            "cooking_temperature_c": 110,
+            "core_temperature_c": 93,
+            "cooking_time_min": ord(name[0]),
+            "day": "2026-11-15",
+        },
     )
     assert response.status_code == 201
-    return response.json()
+    cook = response.json()["cook"]
+    return client.patch(f"/api/cooks/{cook['id']}", json={"name": name}).json()
 
 
 def test_new_cook_last_among_others(client: TestClient, db_session: DbSession):
@@ -246,7 +290,17 @@ def test_concurrent_favorite_toggle_compares_after_lock(db_engine: Engine):
 def test_concurrent_method_spellings_converge(db_engine: Engine):
     with DbSession(db_engine) as setup:
         user = make_user(setup, now=datetime.now(UTC), subject="concurrent-method")
-        cook = make_cook(setup, user, name="edited", position=1, method="oven", method_key="oven")
+        cook = make_cook(
+            setup,
+            user,
+            name="edited",
+            position=1,
+            method="oven",
+            method_key="oven",
+            cooking_temperature_c=100,
+            core_temperature_c=90,
+            cooking_time_min=30,
+        )
         setup.commit()
         user_id, cook_id = user.id, str(cook.id)
     try:
@@ -254,8 +308,15 @@ def test_concurrent_method_spellings_converge(db_engine: Engine):
         second = DbSession(db_engine)
         try:
             today = datetime.now(UTC).date()
-            body = CookCreate(cut_id="beef-italian-7", method="Smoker", last_cooked=today)
-            service.create_cook(first, first.get(User, user_id), body, today)
+            body = CookingCreate(
+                cut_id="beef-italian-7",
+                method="Smoker",
+                cooking_temperature_c=110,
+                core_temperature_c=93,
+                cooking_time_min=600,
+                day=today,
+            )
+            service.record_cooking(first, first.get(User, user_id), body, today)
 
             def other() -> None:
                 # Another spelling of the same new key: it must wait for the create, then follow it.
@@ -339,12 +400,7 @@ def _patch_notes(db: DbSession, user: User, cook_id: str) -> None:
     service.update_cook(db, user, cook_id, CookUpdate(notes="later"))
 
 
-def _cooked_again(db: DbSession, user: User, cook_id: str) -> None:
-    today = datetime.now(UTC).date()
-    service.cooked_again(db, user, cook_id, CookedAgain(day=today), today)
-
-
-@pytest.mark.parametrize("write", [_patch_notes, _cooked_again])
+@pytest.mark.parametrize("write", [_patch_notes])
 def test_unlocked_write_of_a_cook_deleted_meanwhile_is_not_found(db_engine: Engine, write):
     with DbSession(db_engine) as setup:
         user = make_user(setup, now=datetime.now(UTC), subject=f"delete-{write.__name__}")
@@ -376,6 +432,44 @@ def test_unlocked_write_of_a_cook_deleted_meanwhile_is_not_found(db_engine: Engi
             first.close()
             second.close()
         assert [type(e) for e in raised] == [NotFound]
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()
+
+
+def test_delete_of_a_cook_waits_for_the_user_lock(db_engine: Engine):
+    """Writers that add to a cook hold the user lock; a delete must queue behind them."""
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject="delete-takes-lock")
+        cook = make_cook(setup, user, name="kept", position=1)
+        setup.commit()
+        user_id, cook_id = user.id, str(cook.id)
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        raised: list[BaseException] = []
+        try:
+            repository.lock_user(first, user_id)
+
+            def other() -> None:
+                try:
+                    service.delete_cook(second, second.get(User, user_id), cook_id)
+                    second.commit()
+                except BaseException as error:  # noqa: BLE001 - the test inspects it
+                    raised.append(error)
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        assert raised == []
     finally:
         with DbSession(db_engine) as cleanup:
             cleanup.execute(delete(User).where(User.id == user_id))

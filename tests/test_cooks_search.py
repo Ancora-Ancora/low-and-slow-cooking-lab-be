@@ -1,5 +1,8 @@
+import itertools
+from datetime import date
+
 from catalog_factory import signed_in
-from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook
+from cooks_factory import BRISKET, PUNTA_DI_PETTO, make_cook, make_session
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session as DbSession
 
@@ -7,10 +10,25 @@ from sqlalchemy.orm import Session as DbSession
 PANCETTA = "pork-italian-11"
 
 
-def create(client: TestClient, **values):
-    body = {"cut_id": PUNTA_DI_PETTO, "method": "Smoker", "last_cooked": "2026-11-15", **values}
-    response = client.post("/api/cooks", json=body)
+_cooks = itertools.count(1)
+
+
+def create(client: TestClient, name=None, notes=None, **values):
+    """Record a cooking, then name the new cook; a cooking time of its own keeps cooks apart."""
+    body = {
+        "cut_id": PUNTA_DI_PETTO,
+        "method": "Smoker",
+        "cooking_temperature_c": 110,
+        "core_temperature_c": 93,
+        "cooking_time_min": next(_cooks),
+        "day": "2026-11-15",
+        **values,
+    }
+    response = client.post("/api/cooks/cookings", json=body)
     assert response.status_code == 201
+    cook = response.json()["cook"]
+    response = client.patch(f"/api/cooks/{cook['id']}", json={"name": name, "notes": notes})
+    assert response.status_code == 200
     return response.json()
 
 
@@ -32,6 +50,18 @@ def test_search_notes_ignores_case_and_accents(client: TestClient, db_session: D
     create(client, name="hit", notes="un'ora di riposo, così è più tenero")
     create(client, name="miss", notes="secco")
     assert found(client, q="PIU TENERO") == ["hit"]
+
+
+def test_search_in_a_sessions_notes(client: TestClient, db_session: DbSession):
+    user = signed_in(client, db_session, "a")
+    twice = make_cook(db_session, user, name="twice", sessions=0)
+    make_session(db_session, twice, notes="Più AFFUMICATO del solito")
+    make_session(db_session, twice, day=date(2026, 11, 16), notes="ancora affumicato")
+    once = make_cook(db_session, user, name="once", sessions=0)
+    make_session(db_session, once, notes="affumicato leggero")
+    miss = make_cook(db_session, user, name="miss", sessions=0)
+    make_session(db_session, miss, notes="secco")
+    assert found(client, q="affumicato") == ["twice", "once"]
 
 
 def test_search_name_and_method(client: TestClient, db_session: DbSession):
@@ -116,8 +146,9 @@ def test_search_text_without_searchable_characters_matches_no_cook(
 
 def test_search_keeps_requested_order(client: TestClient, db_session: DbSession):
     user = signed_in(client, db_session, "a")
-    make_cook(db_session, user, name="low", position=1, rating=2)
-    make_cook(db_session, user, name="high", position=2, rating=5)
+    for name, position, rating in (("low", 1, 2), ("high", 2, 5)):
+        cook = make_cook(db_session, user, name=name, position=position, sessions=0)
+        make_session(db_session, cook, rating=rating)
     assert found(client, q="smoker", order="rating") == ["high", "low"]
 
 

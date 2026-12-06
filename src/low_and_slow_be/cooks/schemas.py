@@ -54,40 +54,67 @@ Rating = Annotated[int | None, Field(ge=1, le=5)]
 CookListOrder = Literal["custom", "last_cooked", "rating"]
 
 
+RequiredCookingTemperature = Annotated[float, Field(ge=0, le=500)]
+RequiredCoreTemperature = Annotated[float, Field(ge=0, le=150)]
+RequiredCookingTime = Annotated[int, Field(ge=1, le=20160)]
+
+
 class Cook(BaseModel):
     id: str
+    number: int
     name: str | None
     cut: CutDetail
     method: str
     cooking_temperature_c: float | None
-    cooking_time_min: int | None
     core_temperature_c: float | None
-    weight_kg: float | None
+    cooking_time_min: int | None
     notes: str | None
-    rating: int | None
     favorite: bool
-    last_cooked: date
+    rating: float | None = Field(description="Average of the rated sessions, unrounded.")
+    last_cooked: date = Field(description="The latest session day.")
+    session_count: int
     created_at: datetime
     updated_at: datetime
 
 
-class CookCreate(BaseModel):
+class CookingSession(BaseModel):
+    id: str
+    day: date
+    weight_kg: float | None
+    rating: int | None
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CookDetail(Cook):
+    sessions: list[CookingSession] = Field(description="Latest day first, then latest written.")
+
+
+class CookingCreate(BaseModel):
+    """One cooking: it goes to the cook with the same cut, method and parameters."""
+
     model_config = ConfigDict(extra="forbid")
 
     cut_id: str
     method: Method
-    last_cooked: date
-    name: Name = None
-    cooking_temperature_c: CookingTemperature = None
-    cooking_time_min: CookingTime = None
-    core_temperature_c: CoreTemperature = None
+    cooking_temperature_c: RequiredCookingTemperature
+    core_temperature_c: RequiredCoreTemperature
+    cooking_time_min: RequiredCookingTime
+    day: date
     weight_kg: Weight = None
-    notes: Notes = None
     rating: Rating = None
+    notes: Notes = None
+
+
+class Recorded(BaseModel):
+    cook: Cook
+    session: CookingSession
+    new_cook: bool
 
 
 class CookUpdate(BaseModel):
-    """Only the fields sent are applied; `null` clears an optional one."""
+    """Only the fields sent are applied; `null` clears the name or the notes."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -95,29 +122,33 @@ class CookUpdate(BaseModel):
     cut_id: str = Field(default=None)  # type: ignore[assignment]
     method: Method = Field(default=None)  # type: ignore[assignment]
     name: Name = None
-    cooking_temperature_c: CookingTemperature = None
-    cooking_time_min: CookingTime = None
-    core_temperature_c: CoreTemperature = None
-    weight_kg: Weight = None
+    cooking_temperature_c: RequiredCookingTemperature = Field(default=None)  # type: ignore[assignment]
+    core_temperature_c: RequiredCoreTemperature = Field(default=None)  # type: ignore[assignment]
+    cooking_time_min: RequiredCookingTime = Field(default=None)  # type: ignore[assignment]
     notes: Notes = None
-    rating: Rating = None
     favorite: bool = Field(default=None)  # type: ignore[assignment]
+    merge: bool = Field(
+        default=False,
+        description="When the edit gives the cook the identity of another cook, merge into it "
+        "instead of answering 409.",
+    )
 
 
-class CookedAgain(BaseModel):
-    """Log another cooking day; `rating` and `notes` sent as null are \
-cleared, absent ones are kept."""
+class SessionUpdate(BaseModel):
+    """Only the fields sent are applied; `null` clears the weight, the rating or the notes."""
 
     model_config = ConfigDict(extra="forbid")
 
-    day: date
-    rating: Rating = Field(
-        default=None,
-        description="Sent as null, the rating is cleared; absent, it is kept.",
-    )
-    notes: Notes = Field(
-        default=None,
-        description="Sent as null, the notes are cleared; absent, they are kept.",
+    # Not nullable: a `null` day is refused (422) instead of reaching the NOT NULL column.
+    day: date = Field(default=None)  # type: ignore[assignment]
+    weight_kg: Weight = None
+    rating: Rating = None
+    notes: Notes = None
+
+
+class SessionDeleted(BaseModel):
+    cook_deleted: bool = Field(
+        description="True when the deleted session was the cook's last: the cook went with it."
     )
 
 
