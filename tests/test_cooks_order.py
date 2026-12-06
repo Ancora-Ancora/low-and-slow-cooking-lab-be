@@ -428,3 +428,41 @@ def test_unlocked_write_of_a_cook_deleted_meanwhile_is_not_found(db_engine: Engi
         with DbSession(db_engine) as cleanup:
             cleanup.execute(delete(User).where(User.id == user_id))
             cleanup.commit()
+
+
+def test_delete_of_a_cook_waits_for_the_user_lock(db_engine: Engine):
+    """Writers that add to a cook hold the user lock; a delete must queue behind them."""
+    with DbSession(db_engine) as setup:
+        user = make_user(setup, now=datetime.now(UTC), subject="delete-takes-lock")
+        cook = make_cook(setup, user, name="kept", position=1)
+        setup.commit()
+        user_id, cook_id = user.id, str(cook.id)
+    try:
+        first = DbSession(db_engine)
+        second = DbSession(db_engine)
+        raised: list[BaseException] = []
+        try:
+            repository.lock_user(first, user_id)
+
+            def other() -> None:
+                try:
+                    service.delete_cook(second, second.get(User, user_id), cook_id)
+                    second.commit()
+                except BaseException as error:  # noqa: BLE001 - the test inspects it
+                    raised.append(error)
+
+            thread = threading.Thread(target=other)
+            thread.start()
+            thread.join(timeout=0.5)
+            assert thread.is_alive()
+            first.commit()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        finally:
+            first.close()
+            second.close()
+        assert raised == []
+    finally:
+        with DbSession(db_engine) as cleanup:
+            cleanup.execute(delete(User).where(User.id == user_id))
+            cleanup.commit()

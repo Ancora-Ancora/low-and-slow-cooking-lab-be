@@ -246,6 +246,7 @@ def update_cook(
 
 
 def delete_cook(db: Session, user: User, cook_id: str) -> None:
+    repository.lock_user(db, user.id)
     row = _own_cook(db, user, cook_id)
     db.execute(delete(m.Cook).where(m.Cook.id == row.id))
     db.expire_all()
