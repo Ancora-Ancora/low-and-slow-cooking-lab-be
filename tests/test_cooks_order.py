@@ -97,7 +97,15 @@ def test_list_shows_only_own_cooks(client: TestClient, db_session: DbSession):
 
 
 def test_list_without_session_401(client: TestClient):
-    assert client.get("/api/cooks").status_code == 401
+    response = client.get("/api/cooks")
+    assert response.status_code == 401
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json() == {
+        "type": "about:blank",
+        "title": "Unauthorized",
+        "status": 401,
+        "detail": "Sign-in required",
+    }
     assert client.put("/api/cooks/order", json={"ids": []}).status_code == 401
 
 
